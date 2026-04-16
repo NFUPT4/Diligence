@@ -7,23 +7,17 @@
   - permission, please contact NFUPT4 https://gitee.com/nfupt4.
   -->
 
-<template>
+<template></template>
 
-
-
-</template>
-
-<script lang="ts" setup>
-/**
- * @file Home.vue
- * @author edocsitahw
- * @version 1.1
- * @date 2026/04/03 12:51
- * @desc
- * @copyright CC BY-NC-SA
- * */
-import { ref, reactive, computed, watch } from 'vue'
-import type { Ref, Reactive, PropType } from 'vue'
+<script lang="ts">
+    /**
+     * @file DgApproval.vue
+     * @author edocsitahw
+     * @version 1.1
+     * @date 2026/04/16 22:40
+     * @desc
+     * @copyright CC BY-NC-SA
+     * */
 </script>
 
 <style lang="sass" scoped></style>
