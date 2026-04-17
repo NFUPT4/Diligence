@@ -7,9 +7,31 @@
   - permission, please contact NFUPT4 https://gitee.com/nfupt4.
   -->
 
-<template></template>
+<template>
+    <dg-panel class="dg-home-approval dha">
+        <template #title>
+            <h3 class="dha-title"
+                ><i
+                    class="fas fa-clipboard-list"
+                    style="color: #2d6a4f"></i>
+                {{ $t("home.approval.template.title") }}</h3
+            >
+        </template>
 
-<script lang="ts">
+        <template #badge>
+            <span class="dha-badge">{{}} {{ $t('home.approval.template.badge') }}</span>
+        </template>
+
+        <template #default>
+
+
+
+        </template>
+
+    </dg-panel>
+</template>
+
+<script lang="ts" setup>
     /**
      * @file DgApproval.vue
      * @author edocsitahw
@@ -18,6 +40,10 @@
      * @desc
      * @copyright CC BY-NC-SA
      * */
+    import DgPanel from "@/views/home/panel/DgPanel.vue";
 </script>
 
-<style lang="sass" scoped></style>
+<style lang="sass" scoped>
+
+
+</style>
