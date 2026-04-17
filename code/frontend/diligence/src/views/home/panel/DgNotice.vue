@@ -8,22 +8,34 @@
   -->
 
 <template>
+    <dg-panel class="dg-home-notice dhn">
+        <template #title>
+            <h3><i class="fas fa-bullhorn"></i> {{ $t('home.notice.template.title') }}</h3>
+        </template>
+
+        <template #default>
+
+            <div class="dhn-all">
 
 
 
+            </div>
+
+        </template>
+
+    </dg-panel>
 </template>
 
 <script lang="ts" setup>
-/**
- * @file Home.vue
- * @author edocsitahw
- * @version 1.1
- * @date 2026/04/03 12:51
- * @desc
- * @copyright CC BY-NC-SA
- * */
-import { ref, reactive, computed, watch } from 'vue'
-import type { Ref, Reactive, PropType } from 'vue'
+    /**
+     * @file DgNotice.vue
+     * @author edocsitahw
+     * @version 1.1
+     * @date 2026/04/17 13:19
+     * @desc
+     * @copyright CC BY-NC-SA
+     * */
+    import DgPanel from "@/views/home/panel/DgPanel.vue";
 </script>
 
 <style lang="sass" scoped></style>
