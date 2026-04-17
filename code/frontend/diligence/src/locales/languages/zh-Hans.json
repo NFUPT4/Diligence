@@ -200,6 +200,46 @@
             "template": {
                 "title": "系统公告"
             }
+        },
+        "approval": {
+            "template": {
+                "title": "待审批申请",
+                "badge": "条待处理"
+            }
+        },
+        "shortcut-approval": {
+            "template": {
+                "title": "考勤申请",
+                "desc": "请假/加班/补卡"
+            }
+        },
+        "shortcut-record": {
+            "template": {
+                "title": "个人考勤记录",
+                "desc": "日历/列表视图"
+            }
+        },
+        "shortcut-charts": {
+            "template": {
+                "title": "部门考勤报表",
+                "desc": "团队出勤率"
+            }
+        },
+        "shortcut-organization": {
+            "template": {
+                "title": "组织架构",
+                "desc": "部门/岗位管理"
+            }
+        },
+        "trend": {
+            "template": {
+                "title": "月度考勤趋势"
+            }
+        },
+        "notice": {
+            "template": {
+                "title": "系统公告"
+            }
         }
     }
 }
