@@ -17,6 +17,7 @@ package org.nfupt4.diligence.controller.dto.response;
  * @license CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/)
  */
 
+import org.nfupt4.diligence.service.dto.UserInfo;
 import lombok.AllArgsConstructor;
 import lombok.NoArgsConstructor;
 import lombok.Builder;
@@ -36,17 +37,6 @@ public class LoginResult {
 
     private String token;
 
-    private Long employeeId;
-
-    private String empNo;
-
-    private String name;
-
-    /** 角色编码：0-员工，1-主管，2-管理员 */
-    private Integer role;
-
-    private Long deptId;
-
-    private String deptName;
+    private UserInfo userInfo;
 
 }
