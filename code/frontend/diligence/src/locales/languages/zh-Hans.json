@@ -46,6 +46,17 @@
             "pwd-include-b-l-letter-number-at-least": "密码至少包含大小写字母和数字"
         }
     },
+    "clock": {
+        "template": {
+            "location-pos": "打卡位置验证",
+            "loading-pos": "正在获取位置信息...",
+            "distance": "距离打卡点{distance}米（有效范围 ≤ {range}米）",
+            "clock-in": "{name}打卡",
+            "no-task": "今日无打卡任务，祝您生活愉快！",
+            "miss-task": "今日错过{count}次打卡任务，请及时补卡！",
+            "finish": "今日打卡已完成，祝您下班愉快！"
+        }
+    },
     "home": {
         "template": {
             "welcome": "欢迎回来，{username} 👋"
