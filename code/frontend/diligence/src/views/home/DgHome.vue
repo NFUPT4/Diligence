@@ -191,7 +191,6 @@
     import { storeToRefs } from "pinia";
     import router from "@/router/router";
     import { ref } from "vue";
-    import DgClock from "@/views/clock/DgClock.vue";
 
     /* state */
     const { userInfo } = storeToRefs(useUserStore());
@@ -336,6 +335,25 @@
             &-userinfo
                 @include mobile()
                     display: none
+
+                &-avatar
+                    width: 44px
+                    height: 44px
+                    background: var(--primary-lighter)
+                    border-radius: 28px
+                    display: flex
+                    align-items: center
+                    justify-content: center
+                    font-size: 1.5rem
+                    color: var(--primary-color)
+
+                &-info
+                    &-name
+                        font-size: 0.9rem
+                        font-weight: 600
+                    &-role
+                        font-size: 0.7rem
+                        color: var(--text-muted)
 
         // ----- 主内容区 -----
         &-main
