@@ -24,8 +24,14 @@ import type {
     AttendanceRateResult,
     FetchUserInfoResult,
     LocationInfoResult,
-    ClockData
+    ClockData,
+    PersonalReportData,
+    RawPersonalReportResult,
+    PersonalReportResult,
+    PersonalStatisticsData,
+    PersonalStatisticsResult
 } from "@/types/common";
+import { StatusType } from "@/types/common";
 
 
 // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -55,10 +61,11 @@ export namespace attendanceApi {
         return {
             status: response.status.map(item => ({
                 ...item,
+                state: item.state as StatusType,
                 startTime: item.startTime ? new Date(item.startTime) : null,
                 endTime: item.endTime ? new Date(item.endTime) : null
             }))
-        };
+        } as TodayStatusResult;
     }
 
     export async function getLocation(data: number): Promise<LocationInfoResult> {
@@ -81,6 +88,30 @@ export namespace clockApi {
 
     export async function checkIn(data: ClockData) {
         return await http.post<boolean>("/clock/record", { data });
+    }
+
+}
+
+
+// eslint-disable-next-line @typescript-eslint/no-namespace
+export namespace reportApi {
+
+    export async function getPersonalReport(data: PersonalReportData): Promise<PersonalReportResult> {
+        const response = await http.get<RawPersonalReportResult>("/report/personal", { data });
+
+        return {
+            datas: response.datas.map(item => ({
+                ...item,
+                state: item.state as StatusType,
+                startTime: item.startTime ? new Date(item.startTime) : null,
+                endTime: item.endTime ? new Date(item.endTime) : null,
+                clockTime: new Date(item.clockTime)
+            }))
+        } as PersonalReportResult;
+    }
+
+    export async function getPersonalStatistics(data: PersonalStatisticsData): Promise<PersonalStatisticsResult> {
+        return await http.get<PersonalStatisticsResult>("/report/statistics", { data });
     }
 
 }

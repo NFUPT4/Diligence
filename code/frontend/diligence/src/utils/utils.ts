@@ -191,3 +191,45 @@ export function haversine(lng1: number, lat1: number, lng2: number, lat2: number
 
     return 2 * radius * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
+
+
+/**
+ * @summary 根据枚举值到权重的映射，随机生成枚举值
+ *
+ * @param enumObj 枚举对象
+ * @param weightMap 部分或完整的枚举值→权重映射，未指定的成员权重为0
+ * @returns 随机枚举值
+ */
+export function randomEnumByWeightMap<T extends Record<string, string | number>>(
+    enumObj: T,
+    weightMap: Partial<Record<T[keyof T], number>>
+): T[keyof T] {
+    const keys = Object.keys(enumObj).filter(k => isNaN(Number(k)));
+    const values = keys.map(k => enumObj[k]) as T[keyof T][];
+
+    const candidates: { value: T[keyof T]; weight: number }[] = [];
+    let totalWeight = 0;
+
+    for (const val of values) {
+        const w = weightMap[val] || 0;
+
+        if (w > 0) {
+            candidates.push({ value: val, weight: w });
+            totalWeight += w;
+        }
+    }
+
+    if (candidates.length === 0)
+        throw new Error('所有枚举成员的权重均为0，无法生成随机值');
+
+    let rand = Math.random() * totalWeight;
+    let cum = 0;
+
+    for (const { value, weight } of candidates) {
+        cum += weight;
+        if (rand < cum) return value;
+    }
+
+    return candidates[candidates.length - 1]!.value;
+}
+

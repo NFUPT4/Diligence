@@ -19,7 +19,9 @@
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-nocheck
 
+import { genRandomDatePairs, randomEnumByWeightMap } from "@/utils";
 import { MockServerBase, route as mockRoute } from "@/mock/common";
+import { StatusType } from "@/types/common";
 import type {
     AttendanceRateResult,
     FetchUserInfoResult,
@@ -31,9 +33,10 @@ import type {
     ClockData,
     LoginData,
     Nullable,
-    UserInfo
+    UserInfo,
+    PersonalReportData,
+    RawTodayStatusItem
 } from "@/types/common";
-import { genRandomDatePairs } from "@/utils";
 
 type AxiosRequest<T = unknown> = HttpRequest<{
     data: T;
@@ -74,6 +77,14 @@ function route(...args: Parameters<typeof mockRoute>): ReturnType<typeof mockRou
 }
 
 
+const STATE_WEIGHT_MAP: Partial<Record<StatusType, number>> = {
+    [StatusType.NORMAL]: 70,
+    [StatusType.LATE]: 15,
+    [StatusType.ABSENT]: 5,
+    [StatusType.VACATION]: 10
+};
+
+
 /**
  * @class MockServer
  *
@@ -83,11 +94,10 @@ function route(...args: Parameters<typeof mockRoute>): ReturnType<typeof mockRou
 class MockServer extends MockServerBase {
     private userList: DbUserInfo[] = [];
 
-    private readonly datePairs: ReturnType<typeof genRandomDatePairs> = [];
+    private monthlyClockData: Map<string, RawTodayStatusItem[]> = new Map();
     private readonly locations: LocationInfo[] = [];
 
-    private readonly startDate = new Date(Date.now());
-    private readonly endDate = new Date(Date.now());
+    private readonly now = new Date();
 
     constructor() {
         super();
@@ -102,16 +112,14 @@ class MockServer extends MockServerBase {
             deptName: "t"
         });
 
-        this.startDate.setHours(6,30);
-        this.endDate.setHours(23, 59);
+        this.initMonthlyData(this.now.getFullYear(), this.now.getMonth() + 1);
 
-        this.datePairs = genRandomDatePairs(this.startDate, this.endDate, Math.floor(Math.random() * 4) + 1);
-        this.locations = Array.from({ length: this.datePairs.length }).map((_, i) => ({
+        this.locations = Array.from({ length: 10 }).map((_, i) => ({
             id: i + 1,
             longitude: Math.random() * 180,
             latitude: Math.random() * 90,
             radius: Math.random() * 900 + 100,
-            name: `位置${i + 1}`,
+            name: `位置${i + 1}`
         }));
     }
 
@@ -172,17 +180,12 @@ class MockServer extends MockServerBase {
     @route("/clock/today-status", "POST")
     getTodayStatus(request: AxiosRequest<null>): HttpRequest<null> | TodayStatusResult {
         const info = MockServer.parseToken(request);
-
         if (!info) return { code: 401, msg: "请先登录", data: null };
 
-        return {
-            status: this.datePairs.map(pair => ({
-                locationId: Math.floor(Math.random() * this.locations.length) + 1,
-                state: false, // randomBoolean(),
-                startTime: pair.start.toISOString(),
-                endTime: pair.end.toISOString()
-            }))
-        };
+        const todayKey = new Date().toISOString().split("T")[0];
+        const todayStatus = this.monthlyClockData.get(todayKey) || [];
+
+        return { status: todayStatus };
     }
 
     @route("/clock/location", "POST")
@@ -221,6 +224,45 @@ class MockServer extends MockServerBase {
             personalRate: Math.floor(Math.random() * 30) + 70, // 70-100
             deptAvgRate: Math.floor(Math.random() * 20) + 75
         };
+    }
+
+    @route("/report/personal", "GET")
+    getPersonalReport(request: AxiosRequest<null>): HttpRequest<null> | PersonalReportData {
+        const data = request.query.data;
+        if (!data) return { code: 400, msg: "参数错误", data: null };
+
+        const info = MockServer.parseToken(request);
+        if (!info) return { code: 401, msg: "请先登录", data: null };
+
+        // 解析查询区间
+        const { startTime, endTime }: { startTime: string; endTime: string } = JSON.parse(data);
+        const startDate = new Date(startTime);
+        const endDate = new Date(endTime);
+
+        // 收集区间内的打卡记录
+        const result: PersonalReportInfo[] = [];
+
+        for (const [dateKey, dayRecords] of this.monthlyClockData.entries()) {
+            const currentDate = new Date(dateKey);
+            if (currentDate >= startDate && currentDate <= endDate) {
+                // 将每天的原始记录转换为 PersonalReportInfo
+                const convertedRecords = dayRecords.map(record => ({
+                    ...record,
+                    date: currentDate,
+                    clockTime: new Date(record.startTime), // 使用开始时间作为打卡时间
+                    startTime: new Date(record.startTime),
+                    endTime: new Date(record.endTime),
+                    state: record.state
+                })) as PersonalReportInfo[];
+
+                result.push(...convertedRecords);
+            }
+        }
+
+        // 按日期和时间排序
+        result.sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
+
+        return { datas: result };
     }
 
     /**
@@ -315,6 +357,51 @@ class MockServer extends MockServerBase {
         return null;
     }
 
+    /**
+     * 生成某一天的所有打卡时段
+     * @param date 目标日期
+     * @returns 该日的打卡记录列表
+     */
+    private generateDayStatus(date: Date): RawTodayStatusItem[] {
+        // 设置当天起始和结束时间
+        const dayStart = new Date(date);
+        dayStart.setHours(0, 0, 0, 0);
+        const dayEnd = new Date(date);
+        dayEnd.setHours(23, 59, 59, 999);
+
+        // 随机生成 1-4 个打卡时段
+        const segmentCount = Math.floor(Math.random() * 4) + 1;
+        const timePairs = genRandomDatePairs(dayStart, dayEnd, segmentCount);
+
+        // 为每个时段生成状态记录
+        return timePairs.map(pair => {
+            const state = randomEnumByWeightMap(StatusType, STATE_WEIGHT_MAP);
+            const locationId = Math.floor(Math.random() * this.locations.length) + 1;
+
+            return {
+                locationId,
+                state: state as number, // 枚举值为数字
+                startTime: pair.start.toISOString(),
+                endTime: pair.end.toISOString()
+            };
+        });
+    }
+
+    /**
+     * 初始化整月打卡数据
+     * @param year 年份
+     * @param month 月份（1-12）
+     */
+    private initMonthlyData(year: number, month: number): void {
+        const firstDay = new Date(year, month - 1, 1);
+        const lastDay = new Date(year, month, 0);
+
+        for (let d = firstDay; d <= lastDay; d.setDate(d.getDate() + 1)) {
+            const currentDate = new Date(d);
+            const dateKey = currentDate.toISOString().split("T")[0]; // YYYY-MM-DD
+            this.monthlyClockData.set(dateKey, this.generateDayStatus(currentDate));
+        }
+    }
 }
 
 export default MockServer.export();

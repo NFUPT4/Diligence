@@ -54,8 +54,10 @@
     import { homeApi } from "@/api";
 
     /* state */
-    const LOCAL = (key: string, type: string = "template") => `home.notice.${type}.${key}`;
     const { state: notices } = useAsyncState(homeApi.getNotices, null, { immediate: true });
+
+    /* methods */
+    const LOCAL = (key: string, type: string = "template") => `home.notice.${type}.${key}`;
 </script>
 
 <style lang="sass" scoped>

@@ -29,9 +29,9 @@ const router = createRouter({
             meta: { requiresAuth: false }
         },
         {
-            path: "/clock",
-            name: "clock",
-            component: () => import(/* webpackPrefetch: true */ "@/views/clock/DgClock.vue"),
+            path: "/my-attendance",
+            name: "my-attendance",
+            component: () => import(/* webpackPrefetch: true */ "@/views/myAttendance/DgMyAttendance.vue"),
             meta: { requiresAuth: true }
         }
     ]

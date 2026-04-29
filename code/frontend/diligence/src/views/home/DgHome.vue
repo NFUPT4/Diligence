@@ -72,7 +72,7 @@
                     <el-breadcrumb
                         class="dh-main-header-left-breadcrumb"
                         separator="/">
-                        <el-breadcrumb-item :to="{ path: '/' }">
+                        <el-breadcrumb-item to="/">
                             <i class="fas fa-home" />
                             {{ $t("common.link.home") }}
                         </el-breadcrumb-item>
