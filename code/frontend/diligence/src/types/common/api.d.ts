@@ -85,40 +85,60 @@ export interface LoginResult {
     userInfo: UserInfo;
 }
 
+export enum StatusType {
+    /** 正常 */
+    NORMAL,
+    /** 迟到 */
+    LATE,
+    /** 缺卡 */
+    ABSENT,
+    /** 请假 */
+    VACATION,
+    /** 当前 */
+    CURRENT,
+    /** 将来 */
+    FUTURE
+}
+
 export interface TodayStatusItemBase {
     locationId: number;
-    state: boolean;
-    name?: string;
+    name: string;
 }
 
 interface RawTodayStatusItemStart extends TodayStatusItemBase {
+    state: number;
     startTime: string;
     endTime: Nullable<string>;
 }
 
 interface RawTodayStatusItemEnd extends TodayStatusItemBase {
+    state: number;
     startTime: Nullable<string>;
     endTime: string;
 }
 
 interface RawTodayStatusItemAll extends RawTodayStatusItemStart {
+    state: number;
     startTime: string;
     endTime: string;
 }
 
-export type RawTodayStatusItem = RawTodayStatusItemStart | RawTodayStatusItemEnd | RawTodayStatusItemAll;
+export interface RawTodayStatusItem extends RawTodayStatusItemStart, RawTodayStatusItemEnd, RawTodayStatusItemAll {}
 
 interface TodayStatusItemStart extends TodayStatusItemBase {
+    state: StatusType;
     startTime: Date;
     endTime: Nullable<Date>;
 }
 
 interface TodayStatusItemEnd extends TodayStatusItemBase {
+    state: StatusType;
     startTime: Nullable<Date>;
     endTime: Date;
 }
 
 interface TodayStatusItemAll extends TodayStatusItemStart {
+    state: StatusType;
     startTime: Date;
     endTime: Date;
 }
@@ -175,4 +195,40 @@ export interface ClockData {
     latitude: number;
     locationId: number;
     time: string;
+}
+
+
+export interface PersonalReportData {
+    startTime: Date;
+    endTime: Date;
+}
+
+
+interface RawPersonalReportInfo extends RawTodayStatusItem {
+    date: string;
+    clockTime: string;
+}
+
+interface PersonalReportInfo extends TodayStatusItem {
+    date: string;
+    clockTime: Date;
+}
+
+export interface RawPersonalReportResult {
+    datas: RawPersonalReportInfo[];
+}
+
+export interface PersonalReportResult {
+    datas: PersonalReportInfo[];
+}
+
+
+export type PersonalStatisticsData = PersonalReportData;
+
+
+export interface PersonalStatisticsResult {
+    late: number;
+    absent: number;
+    vacation: number;
+    clockDays: number;
 }

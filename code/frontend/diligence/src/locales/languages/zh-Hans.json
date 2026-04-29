@@ -189,5 +189,10 @@
                 "empty": "暂无公告"
             }
         }
+    },
+    "my-attendance": {
+        "template": {
+            "title": "我的考勤"
+        }
     }
 }

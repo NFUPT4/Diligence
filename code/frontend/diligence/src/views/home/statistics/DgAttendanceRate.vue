@@ -22,11 +22,7 @@
         <template #sub>
             {{
                 attendanceRate
-                    ? $t(
-                        LOCAL(
-                            attendanceRate.personalRate >= attendanceRate.deptAvgRate ? "hight-than" : "low-than"
-                        )
-                    )
+                    ? $t(LOCAL(attendanceRate.personalRate >= attendanceRate.deptAvgRate ? "hight-than" : "low-than"))
                     : ""
             }}
             · {{ $t(LOCAL(rateDegree)) }}
@@ -50,7 +46,6 @@
 
     /* state */
     const { state: attendanceRate } = useAsyncState(attendanceApi.getAttendanceRate, null, { immediate: true });
-    const LOCAL = (key: string, type: string = "template") => `home.attendance-rate.${type}.${key}`;
 
     /* computed */
 
@@ -64,6 +59,10 @@
         else if (rate >= 1) return "good";
         else return "improve";
     });
+
+    /* methods */
+
+    const LOCAL = (key: string, type: string = "template") => `home.attendance-rate.${type}.${key}`;
 </script>
 
 <style lang="sass" scoped></style>

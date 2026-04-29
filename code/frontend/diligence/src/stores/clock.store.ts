@@ -15,7 +15,7 @@
  * @desc 打卡相关的状态管理
  * @copyrigh-t CC BY-NC-SA 2026. All rights reserved.
  * */
-import type { Nullable, TodayStatusItem } from "@/types/common";
+import { type Nullable, StatusType, type TodayStatusItem } from "@/types/common";
 import { type ComputedRef, computed } from "vue";
 import { useAsyncState } from "@vueuse/core";
 import { attendanceApi } from "@/api";
@@ -64,22 +64,35 @@ export const useClockStore = defineStore('clock', () => {
 
     // 打卡统计信息
     const checkInStat: ComputedRef<Nullable<{
-        miss: number; // 缺卡次数
-        complete: number; // 完成次数
-        total: number; // 总次数
+        miss: number;      // 缺卡次数
+        late: number;      // 迟到次数
+        past: number;      // 已过次数
+        total: number;     // 总次数
+        complete: number;  // 完成次数
     }>> = computed(() => {
         if (!todayStatus.value) return null;
 
-        const now = new Date();
-        let miss = 0,
-            complete = 0;
+        const result = { miss: 0, late: 0, past: 0, total: todayStatus.value.status.length, complete: 0 };
 
         for (const item of todayStatus.value.status) {
-            if (item.state) complete++;
-            else if (item.endTime && item.endTime < now) miss++;
+            result.past++;
+
+            switch (item.state) {
+                case StatusType.NORMAL:
+                    result.complete++;
+                    break;
+                case StatusType.LATE:
+                    result.late++;
+                    break;
+                case StatusType.ABSENT:
+                    result.miss++;
+                    break;
+                default:
+                    break;
+            }
         }
 
-        return { miss, complete, total: todayStatus.value.status.length };
+        return result;
     });
 
     return {

@@ -15,6 +15,6 @@
  * @desc 导出通用类型定义文件
  * @copyrigh-t CC BY-NC-SA 2026. All rights reserved.
  * */
-export * from "./constant";
-export * from "./utils";
-export * from "./api";
+export * from "./constant.d";
+export * from "./utils.d";
+export * from "./api.d";
