@@ -137,7 +137,6 @@
 
     /* state */
     const authStore = useAuthStore();
-    const LOCAL = (key: string, type: string = "template") => `auth.${type}.${key}`;
     const { t } = useI18n();
 
     // 未经处理的表单数据
@@ -180,6 +179,8 @@
     }));
 
     /* methods */
+
+    const LOCAL = (key: string, type: string = "template") => `auth.${type}.${key}`;
 
     // 登录回调
     const handleSubmit = async (formElem: Optional<Nullable<HTMLFormElement>>) => {
@@ -234,7 +235,7 @@
         display: flex
         justify-content: center
         align-items: center
-        background: var(--bg-gray)
+        background: var(--auth-bg-gray)
 
         &-main
             display: flex

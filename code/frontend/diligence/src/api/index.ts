@@ -24,9 +24,14 @@ import type {
     AttendanceRateResult,
     FetchUserInfoResult,
     LocationInfoResult,
-    ClockData
+    ClockData,
+    PersonalReportData,
+    RawPersonalReportResult,
+    PersonalReportResult,
+    PersonalStatisticsData,
+    PersonalStatisticsResult
 } from "@/types/common";
-
+import { StatusType } from "@/types/common";
 
 // eslint-disable-next-line @typescript-eslint/no-namespace
 export namespace authApi {
@@ -55,10 +60,11 @@ export namespace attendanceApi {
         return {
             status: response.status.map(item => ({
                 ...item,
+                state: item.state as StatusType,
                 startTime: item.startTime ? new Date(item.startTime) : null,
                 endTime: item.endTime ? new Date(item.endTime) : null
             }))
-        };
+        } as TodayStatusResult;
     }
 
     export async function getLocation(data: number): Promise<LocationInfoResult> {
@@ -75,20 +81,43 @@ export namespace attendanceApi {
     }
 }
 
-
 // eslint-disable-next-line @typescript-eslint/no-namespace
 export namespace clockApi {
-
     export async function checkIn(data: ClockData) {
         return await http.post<boolean>("/clock/record", { data });
     }
-
 }
 
+// eslint-disable-next-line @typescript-eslint/no-namespace
+export namespace reportApi {
+    export async function getPersonalReport(data: PersonalReportData): Promise<PersonalReportResult> {
+        const response = await http.get<RawPersonalReportResult>("/report/personal", {
+            params: {
+                startTime: data.startTime.toISOString(),
+                endTime: data.endTime.toISOString()
+            }
+        });
+
+        return {
+            datas: response.datas.map(item => ({
+                ...item,
+                status: item.status.map(state => ({
+                    ...state,
+                    startTime: state.startTime ? new Date(state.startTime) : null,
+                    endTime: state.endTime ? new Date(state.endTime) : null
+                })),
+                clockTime: new Date(item.clockTime)
+            }))
+        } as PersonalReportResult;
+    }
+
+    export async function getPersonalStatistics(data: PersonalStatisticsData): Promise<PersonalStatisticsResult> {
+        return await http.get<PersonalStatisticsResult>("/report/statistics", { data });
+    }
+}
 
 // eslint-disable-next-line @typescript-eslint/no-namespace
 export namespace homeApi {
-
     export async function getPendingApprovalCount() {
         return await http.get<{ count: number }>("/home/pending-approval-count");
     }

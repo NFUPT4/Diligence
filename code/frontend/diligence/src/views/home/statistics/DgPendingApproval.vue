@@ -47,6 +47,9 @@
 
     /* state */
     const { state: pendingCount } = useAsyncState(homeApi.getPendingApprovalCount, null, { immediate: true });
+
+    /* methods */
+
     const LOCAL = (key: string, type: string = "template") => `home.pending-approval.${type}.${key}`;
 
 </script>

@@ -43,8 +43,8 @@
      * */
     import { GridComponent, TooltipComponent, LegendComponent } from "echarts/components";
     import { LabelLayout, LegacyGridContainLabel } from "echarts/features";
-    import DgPanel from "@/views/home/panel/DgPanel.vue";
     import { CanvasRenderer } from "echarts/renderers";
+    import DgPanel from "@/components/DgPanel.vue";
     import { LineChart } from "echarts/charts";
     import * as echarts from "echarts/core";
     import { ref, onUnmounted } from "vue";
@@ -57,13 +57,12 @@
         CanvasRenderer,
         GridComponent,
         LabelLayout,
-        LineChart,
+        LineChart
     ]);
 
     /* state */
 
     // 图表容器引用
-    const LOCAL = (key: string, type: string = "template") => `home.trend.${type}.${key}`;
     const chartRef = ref<HTMLElement>();
     let resizeHandler: () => void;
 
@@ -106,6 +105,12 @@
             window.addEventListener("resize", resizeHandler);
         }
     });
+
+    /* methods */
+
+    const LOCAL = (key: string, type: string = "template") => `home.trend.${type}.${key}`;
+
+    /* onUnmounted */
 
     onUnmounted(() => {
         window.removeEventListener("resize", resizeHandler);

@@ -27,6 +27,12 @@ const router = createRouter({
             name: "auth",
             component: DgAuth,
             meta: { requiresAuth: false }
+        },
+        {
+            path: "/my-attendance",
+            name: "my-attendance",
+            component: () => import(/* webpackPrefetch: true */ "@/views/myAttendance/DgMyAttendance.vue"),
+            meta: { requiresAuth: true }
         }
     ]
 });
