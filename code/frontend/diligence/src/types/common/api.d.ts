@@ -24,13 +24,13 @@ import { Nullable } from "@/types/common/utils";
  * @template T 响应数据类型
  * @description 标准API响应格式
  * @property {number} code - HTTP状态码
- * @property {string} message - 响应消息
+ * @property {string} msg - 响应消息
  * @property {T} data - 响应数据
  * @property {boolean} success - 请求是否成功
  */
 export interface HttpResponse<T = unknown> {
     code: number;
-    message: string;
+    msg: string;
     data: T;
 }
 
@@ -143,7 +143,9 @@ interface TodayStatusItemAll extends TodayStatusItemStart {
     endTime: Date;
 }
 
-export type TodayStatusItem = TodayStatusItemStart | TodayStatusItemEnd | TodayStatusItemAll;
+export interface TodayStatusItem extends TodayStatusItemStart, TodayStatusItemEnd, TodayStatusItemAll {
+
+}
 
 /** @interface RawTodayStatusResult
  *
@@ -204,14 +206,16 @@ export interface PersonalReportData {
 }
 
 
-interface RawPersonalReportInfo extends RawTodayStatusItem {
+interface RawPersonalReportInfo {
     date: string;
     clockTime: string;
+    status: RawTodayStatusItem[];
 }
 
-interface PersonalReportInfo extends TodayStatusItem {
+interface PersonalReportInfo {
     date: string;
     clockTime: Date;
+    status: TodayStatusItem[]
 }
 
 export interface RawPersonalReportResult {

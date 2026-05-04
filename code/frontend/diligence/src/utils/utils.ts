@@ -233,3 +233,113 @@ export function randomEnumByWeightMap<T extends Record<string, string | number>>
     return candidates[candidates.length - 1]!.value;
 }
 
+
+type CacheOptions = {
+    instanceLevel?: boolean; // 实例级独立缓存（仅类方法有效，普通函数忽略）
+    keyGenerator?: (...args: any[]) => string; // 自定义键生成器
+};
+
+
+/**
+ * 通用缓存函数（memoization）
+ * @param fn 原始方法
+ * @param keyGenerator 参数序列化函数，默认 JSON.stringify
+ * @returns 带缓存的方法
+ */
+function memoize<T extends (...args: any[]) => any>(
+    fn: T,
+    keyGenerator: (...args: Parameters<T>) => string = (...args) => JSON.stringify(args)
+): T {
+    const cache = new Map<string, ReturnType<T>>();
+
+    return ((...args: Parameters<T>) => {
+        const key = keyGenerator(...args);
+
+        if (cache.has(key))
+            return cache.get(key);
+
+        const result = fn(...args);
+
+        cache.set(key, result);
+
+        return result;
+    }) as T;
+}
+
+
+/**
+ * 实例级缓存（每个实例独立缓存）
+ * 使用 WeakMap 存储每个实例的缓存 Map，避免内存泄漏
+ */
+function createInstanceCache() {
+    const instanceCacheMap = new WeakMap<object, Map<string, any>>();
+    return function <T extends (...args: any[]) => any>(
+        fn: T,
+        keyGenerator: (...args: Parameters<T>) => string = (...args) => JSON.stringify(args)
+    ): T {
+        return function (this: object, ...args: Parameters<T>) {
+            let cacheMap = instanceCacheMap.get(this);
+
+            if (!cacheMap) {
+                cacheMap = new Map();
+                instanceCacheMap.set(this, cacheMap);
+            }
+
+            const key = keyGenerator(...args);
+
+            if (cacheMap.has(key))
+                return cacheMap.get(key);
+
+            const result = fn.apply(this, args);
+            cacheMap.set(key, result);
+            return result;
+
+        } as T;
+    };
+}
+
+
+/**
+ * 缓存装饰器（兼容新旧装饰器）
+ * @param options.instanceLevel 是否启用实例级独立缓存（默认 false，共享缓存）
+ * @param options.keyGenerator 自定义参数序列化函数
+ */
+export function cache(options?: CacheOptions) {
+    const instanceLevel = options?.instanceLevel ?? false;
+    const keyGenerator = options?.keyGenerator;
+
+    function decoratorFactory<Fn extends (...args: any[]) => any>(fn: Fn): Fn {
+        if (instanceLevel)
+            // 实例级缓存（仅对类方法有意义）
+            return createInstanceCache()(fn, keyGenerator) as Fn;
+
+        // 共享缓存
+        return memoize(fn, keyGenerator) as Fn;
+    }
+
+    // 返回的装饰器 / 高阶函数入口
+    return function getDecorator(...args: any[]): any {
+        // ========== 直接传入普通函数（高阶函数调用） ==========
+        if (args.length === 1 && typeof args[0] === "function") {
+            return decoratorFactory(args[0]);
+        }
+
+        // ========== 新版装饰器 (TC39) ==========
+        if (args.length === 2) {
+            const [originalMethod, context] = args as [Function, { kind: string; name: string | symbol }];
+            if (context.kind !== "method") {
+                throw new TypeError(`@cache can only be used on methods, not on ${context.kind}`);
+            }
+            return decoratorFactory(originalMethod);
+        }
+
+        // ========== 旧版装饰器 (experimentalDecorators) ==========
+        const [, , descriptor] = args as [object, string | symbol, PropertyDescriptor];
+        const originalMethod = descriptor.value;
+        if (typeof originalMethod !== "function") {
+            throw new TypeError("@cache can only be used on methods");
+        }
+        descriptor.value = decoratorFactory(originalMethod);
+        return descriptor;
+    };
+}

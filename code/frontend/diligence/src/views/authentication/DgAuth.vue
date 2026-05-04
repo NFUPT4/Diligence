@@ -235,7 +235,7 @@
         display: flex
         justify-content: center
         align-items: center
-        background: var(--bg-gray)
+        background: var(--auth-bg-gray)
 
         &-main
             display: flex

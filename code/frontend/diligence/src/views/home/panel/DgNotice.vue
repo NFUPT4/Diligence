@@ -49,7 +49,7 @@
      * @desc 主页通知面板组件
      * @copyright CC BY-NC-SA
      * */
-    import DgPanel from "@/views/home/panel/DgPanel.vue";
+    import DgPanel from "@/components/DgPanel.vue";
     import { useAsyncState } from "@vueuse/core";
     import { homeApi } from "@/api";
 

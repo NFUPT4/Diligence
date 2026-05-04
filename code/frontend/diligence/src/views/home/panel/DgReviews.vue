@@ -171,11 +171,11 @@
      * @copyright CC BY-NC-SA
      * */
     import { ref, computed, watch, onMounted, onUnmounted } from "vue";
-    import { Nullable, StatusType, TodayStatusItem } from "@/types/common";
+    import { type Nullable, StatusType } from "@/types/common";
     import useLocationStore from "@/stores/location.store";
-    import DgPanel from "@/views/home/panel/DgPanel.vue";
     import useClockStore from "@/stores/clock.store";
     import { attendanceApi, clockApi } from "@/api";
+    import DgPanel from "@/components/DgPanel.vue";
     import { useAsyncState } from "@vueuse/core";
     import { ElMessage } from "element-plus";
     import { storeToRefs } from "pinia";

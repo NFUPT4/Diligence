@@ -43,8 +43,8 @@
      * */
     import { GridComponent, TooltipComponent, LegendComponent } from "echarts/components";
     import { LabelLayout, LegacyGridContainLabel } from "echarts/features";
-    import DgPanel from "@/views/home/panel/DgPanel.vue";
     import { CanvasRenderer } from "echarts/renderers";
+    import DgPanel from "@/components/DgPanel.vue";
     import { LineChart } from "echarts/charts";
     import * as echarts from "echarts/core";
     import { ref, onUnmounted } from "vue";

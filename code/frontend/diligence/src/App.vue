@@ -133,15 +133,39 @@
      * 7. **员工账号管理页**
      * 8. **考勤规则配置页**
      * 9. **组织架构维护页**
+     *
+     * @todo: 1. 重构theme.sass样式管理并整理散落的属性字面值
      * */
-    import { useThemeStore } from "@/stores/theme.store";
+    import useEventStore, { type ArgsType } from "@/stores/event.store";
+    import useThemeStore from "@/stores/theme.store";
     import { defineComponent } from "vue";
 
-
+    /**
+     * 遇到的问题:
+     * 1. javascript中Date的时区问题
+     * */
     export default defineComponent({
         name: "App",
+
+        setup() {
+            return { eventStore: useEventStore() };
+        },
+
         beforeMount() {
             useThemeStore().init();
+            this.eventStore.delegations.forEach((cb: Function) => cb());
+        },
+
+        mounted() {
+            this.eventStore.events.forEach((value: Map<symbol, ArgsType>, key: keyof DocumentEventMap) =>
+                value.forEach(([listener, target]) => (target || window).addEventListener(key, listener))
+            );
+        },
+
+        beforeUnmount() {
+            this.eventStore.events.forEach((value: Map<symbol, ArgsType>, key: keyof DocumentEventMap) =>
+                value.forEach(([listener, target]: ArgsType) => (target || window).removeEventListener(key, listener))
+            );
         }
     });
 </script>

@@ -19,6 +19,7 @@ $version: 1.1.0 !default
 @use 'sass:map'
 @use 'sass:meta'
 @use 'sass:math'
+@use 'sass:string'
 
 /* variables */
 /// 响应式设计断点映射
@@ -150,3 +151,17 @@ $breakpoints: ('phone': 320px, 'tablet': 768px, 'desktop': 1024px, 'wide': 1280p
     opacity: 1
     z-index: -1
     pointer-events: none
+
+@function str-replace($string, $search, $replace: '')
+    $index: string.index($string, $search)
+    @if $index
+        $before: string.slice($string, 1, $index - 1)
+        $after: string.slice($string, $index + string.length($search))
+        @return str-replace($before + $replace + $after, $search, $replace)
+
+    @return $string
+
+
+@function remove-all-spaces($string)
+    @return str-replace($string, ' ')
+

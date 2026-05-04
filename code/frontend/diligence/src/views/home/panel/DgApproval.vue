@@ -77,7 +77,7 @@
      * @todo 提供非管理人员提交的申请的审批情况
      * @copyright CC BY-NC-SA
      * */
-    import DgPanel from "@/views/home/panel/DgPanel.vue";
+    import DgPanel from "@/components/DgPanel.vue";
     import { useAsyncState } from "@vueuse/core";
     import { homeApi } from "@/api";
 
