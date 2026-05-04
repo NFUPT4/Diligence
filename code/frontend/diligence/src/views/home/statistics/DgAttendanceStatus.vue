@@ -19,7 +19,11 @@
 
         <template #value>
             {{ $t(LOCAL("value")) }}
-            {{ checkInStat && checkInStat.complete === checkInStat.total ? "✅" : `${checkInStat?.complete ?? '--'}/${checkInStat?.total ?? '--'}` }}
+            {{
+                checkInStat && checkInStat.complete === checkInStat.total
+                    ? "✅"
+                    : `${checkInStat?.complete ?? "--"}/${checkInStat?.total ?? "--"}`
+            }}
         </template>
 
         <template #sub>
@@ -43,13 +47,7 @@
                     <template #name>
                         {{
                             recentClock?.name ||
-                            $t(
-                                LOCAL(
-                                    recentClockInfo!.inSegment
-                                        ? "default-name-this"
-                                        : "default-name-next"
-                                )
-                            )
+                            $t(LOCAL(recentClockInfo!.inSegment ? "default-name-this" : "default-name-next"))
                         }}
                     </template>
 
@@ -88,7 +86,6 @@
     import { useI18n } from "vue-i18n";
 
     /* state */
-    const LOCAL = (key: string, type: string = "template") => `home.attendance-status.${type}.${key}`;
     const { recentClockInfo, checkInStat, todayStatus, recentClock } = storeToRefs(useClockStore());
     const { t } = useI18n();
 
@@ -103,6 +100,8 @@
             ""
         );
     };
+
+    const LOCAL = (key: string, type: string = "template") => `home.attendance-status.${type}.${key}`;
 </script>
 
 <style lang="sass" scoped></style>

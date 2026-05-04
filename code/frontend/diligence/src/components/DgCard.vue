@@ -8,8 +8,8 @@
   -->
 
 <template>
-    <div class="dg-panel dp">
-        <div class="dp-header">
+    <div class="dg-card dc">
+        <div class="dc-header">
 
             <!-- 标题 -->
             <slot name="title" />
@@ -29,7 +29,7 @@
      * @author edocsitahw
      * @version 1.1
      * @date 2026/04/16 20:30
-     * @desc 主页大卡片框架
+     * @desc 大卡片框架
      * @copyright CC BY-NC-SA
      * */
 </script>
@@ -37,7 +37,7 @@
 <style lang="sass" scoped>
     @use "@/style/global" as *
 
-    .dp
+    .dc
         @include pc()
             grid-column: span 6
         @include mobile()
