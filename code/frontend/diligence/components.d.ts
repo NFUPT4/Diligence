@@ -11,12 +11,16 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    DgCalendar: typeof import('./src/components/DgCalendar.vue')['default']
+    DgCard: typeof import('./src/components/DgCard.vue')['default']
     DgFloatInput: typeof import('./src/components/DgFloatInput.vue')['default']
     DgLogo: typeof import('./src/components/DgLogo.vue')['default']
+    DgPanel: typeof import('./src/components/DgPanel.vue')['default']
     ElBreadcrumb: typeof import('element-plus/es')['ElBreadcrumb']
     ElBreadcrumbItem: typeof import('element-plus/es')['ElBreadcrumbItem']
     ElButton: typeof import('element-plus/es')['ElButton']
     ElButtonGroup: typeof import('element-plus/es')['ElButtonGroup']
+    ElCalendar: typeof import('element-plus/es')['ElCalendar']
     ElCheckbox: typeof import('element-plus/es')['ElCheckbox']
     ElCheckboxGroup: typeof import('element-plus/es')['ElCheckboxGroup']
     ElDivider: typeof import('element-plus/es')['ElDivider']

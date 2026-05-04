@@ -225,7 +225,7 @@
         height: 100%
         display: flex
         overflow: hidden
-        background: var(--bg-gray)
+        background: var(--home-bg-gray)
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif
 
         @include mobile()
@@ -442,7 +442,6 @@
 
                 // 大卡片
                 &-panel :deep()
-                    @include card-style()
                     padding: 24px
 
                 &-reviews, &-approval, &-trend, &-notice

@@ -20,7 +20,7 @@ import type { HttpResponse } from "@/types/common/api";
 
 type RequestMethods = "GET" | "POST" | "PUT" | "DELETE" | "HEAD" | "OPTIONS" | "PATCH";
 
-export interface MockOptions<T = unknown> {
+export interface MockOptions<T = any> {
     url: string;
     method?: RequestMethods;
     timeout?: number;
@@ -29,7 +29,7 @@ export interface MockOptions<T = unknown> {
     rawResponse?: (req: IncomingMessage, res: ServerResponse) => void;
 }
 
-export type RouteFunction<This, Args extends unknown[] = unknown[], R = unknown> = { __route__: boolean } & ((
+export type RouteFunction<This, Args extends any[] = any[], R = any> = { __route__: boolean } & ((
     this: This,
     ...args: Args
 ) => MockOptions<HttpResponse<R> | ((this: This, ...args: Args) => HttpResponse<R>)>);
@@ -38,11 +38,11 @@ function httpResponse<T>(data: T, code: number = 200, message: string = "ok") {
     return { data, code, message };
 }
 
-function isHttpResponse<T>(obj: unknown): obj is HttpResponse<T extends { data: infer R } ? R : unknown> {
+function isHttpResponse<T>(obj: any): obj is HttpResponse<T extends { data: infer R } ? R : any> {
     return typeof obj === "object" && obj !== null && "code" in obj && "message" in obj && "data" in obj;
 }
 
-function unifiedResponse<This, Args extends unknown[], R = unknown>(fn: (this: This, ...args: Args) => R) {
+function unifiedResponse<This, Args extends any[], R = any>(fn: (this: This, ...args: Args) => R) {
     return function getFunc(this: This, ...args: Args) {
         const result = fn.apply(this, args);
 
@@ -52,12 +52,12 @@ function unifiedResponse<This, Args extends unknown[], R = unknown>(fn: (this: T
     };
 }
 
-export function route<This, Args extends unknown[], R = unknown>(
+export function route<This, Args extends any[], R = any>(
     url: string,
     method: RequestMethods = "GET",
     fixed: boolean = false
 ) {
-    return function getFunc(this: This, ...args: unknown[]): (...args: Args) => R {
+    return function getFunc(this: This, ...args: any[]): (...args: Args) => R {
         // 装饰器工厂
         function funcFectory(this: undefined, fn: (this: This, ...args: Args) => R) {
             function wrapper(
@@ -124,7 +124,7 @@ export class MockServerBase {
         ) as (keyof MockServerBase)[];
 
         for (const name of methodNames) {
-            const method = instance[name] as unknown as RouteFunction<MockServerBase>;
+            const method = instance[name] as any as RouteFunction<MockServerBase>;
 
             if (typeof method === "function" && method.__route__) routes.push(method.call(instance));
         }

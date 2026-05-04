@@ -20,6 +20,16 @@ import { type ComputedRef, computed } from "vue";
 import { useAsyncState } from "@vueuse/core";
 import { attendanceApi } from "@/api";
 import { defineStore } from 'pinia';
+import { cache } from "@/utils";
+
+
+export interface DailyStat {
+    miss: number;      // 缺卡次数
+    late: number;      // 迟到次数
+    past: number;      // 已过次数
+    total: number;     // 总次数
+    complete: number;  // 完成次数
+}
 
 
 export const useClockStore = defineStore('clock', () => {
@@ -63,19 +73,21 @@ export const useClockStore = defineStore('clock', () => {
     });
 
     // 打卡统计信息
-    const checkInStat: ComputedRef<Nullable<{
-        miss: number;      // 缺卡次数
-        late: number;      // 迟到次数
-        past: number;      // 已过次数
-        total: number;     // 总次数
-        complete: number;  // 完成次数
-    }>> = computed(() => {
+    const checkInStat: ComputedRef<Nullable<DailyStat>> = computed(() => {
         if (!todayStatus.value) return null;
 
-        const result = { miss: 0, late: 0, past: 0, total: todayStatus.value.status.length, complete: 0 };
+        return statisticalDaily(todayStatus.value.status);
+    });
 
-        for (const item of todayStatus.value.status) {
-            result.past++;
+
+    /* methods */
+
+    function _statisticalDaily(daily: TodayStatusItem[]): DailyStat {
+        const result = { miss: 0, late: 0, past: 0, total: daily.length, complete: 0 };
+
+        for (const item of daily) {
+            if (item.state !== StatusType.CURRENT && item.state !== StatusType.FUTURE)
+                result.past++;
 
             switch (item.state) {
                 case StatusType.NORMAL:
@@ -93,14 +105,17 @@ export const useClockStore = defineStore('clock', () => {
         }
 
         return result;
-    });
+    }
+
+    const statisticalDaily: typeof _statisticalDaily = cache()(_statisticalDaily);
 
     return {
         todayStatus,
         recentClockInfo,
         checkInStat,
         recentClock,
-        todayStatusLoading
+        todayStatusLoading,
+        statisticalDaily
     };
 });
 
