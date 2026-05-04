@@ -72,7 +72,7 @@
                     <el-breadcrumb
                         class="dh-main-header-left-breadcrumb"
                         separator="/">
-                        <el-breadcrumb-item :to="{ path: '/' }">
+                        <el-breadcrumb-item to="/">
                             <i class="fas fa-home" />
                             {{ $t("common.link.home") }}
                         </el-breadcrumb-item>
@@ -191,7 +191,6 @@
     import { storeToRefs } from "pinia";
     import router from "@/router/router";
     import { ref } from "vue";
-    import DgClock from "@/views/clock/DgClock.vue";
 
     /* state */
     const { userInfo } = storeToRefs(useUserStore());
@@ -226,7 +225,7 @@
         height: 100%
         display: flex
         overflow: hidden
-        background: var(--bg-gray)
+        background: var(--home-bg-gray)
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif
 
         @include mobile()
@@ -337,6 +336,25 @@
                 @include mobile()
                     display: none
 
+                &-avatar
+                    width: 44px
+                    height: 44px
+                    background: var(--primary-lighter)
+                    border-radius: 28px
+                    display: flex
+                    align-items: center
+                    justify-content: center
+                    font-size: 1.5rem
+                    color: var(--primary-color)
+
+                &-info
+                    &-name
+                        font-size: 0.9rem
+                        font-weight: 600
+                    &-role
+                        font-size: 0.7rem
+                        color: var(--text-muted)
+
         // ----- 主内容区 -----
         &-main
             flex: 1
@@ -424,7 +442,6 @@
 
                 // 大卡片
                 &-panel :deep()
-                    @include card-style()
                     padding: 24px
 
                 &-reviews, &-approval, &-trend, &-notice
