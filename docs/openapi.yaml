@@ -1,31 +1,31 @@
 openapi: 3.0.3
 info:
-    title: “勤致”-员工考勤管理系统 API
+    title: "勤致-员工考勤管理系统 API"
     description: "基于前后端分离架构的考勤管理RESTful API，支持GPS打卡、审批流程、报表导出等功能。"
     version: 1.0.0
     contact:
         name: 项目组
 servers:
-    -   url: http://localhost:8080/api/v1
-        description: 本地开发服务器
-    -   url: https://your-domain.com/api
-        description: 生产环境服务器
+    - url: http://localhost:8080/api/v1
+      description: 本地开发服务器
+    - url: https://your-domain.com/api
+      description: 生产环境服务器
 
 tags:
-    -   name: 认证授权
-        description: 用户登录、Token刷新
-    -   name: 打卡管理
-        description: 员工上下班打卡、打卡记录查询
-    -   name: 申请审批
-        description: 考勤申请提交、审批、记录查询
-    -   name: 报表数据
-        description: 个人/部门考勤报表、数据导出
-    -   name: 员工账号管理
-        description: 管理员对员工账号的增删改查、状态管理
-    -   name: 考勤规则配置
-        description: 打卡地点、考勤组、考勤规则管理
-    -   name: 组织架构维护
-        description: 部门、岗位的管理
+    - name: 认证授权
+      description: 用户登录、Token刷新
+    - name: 打卡管理
+      description: 员工上下班打卡、打卡记录查询
+    - name: 申请审批
+      description: 考勤申请提交、审批、记录查询
+    - name: 报表数据
+      description: 个人/部门考勤报表、数据导出
+    - name: 员工账号管理
+      description: 管理员对员工账号的增删改查、状态管理
+    - name: 考勤规则配置
+      description: 打卡地点、考勤组、考勤规则管理
+    - name: 组织架构维护
+      description: 部门、岗位的管理
 
 components:
     securitySchemes:
@@ -33,8 +33,7 @@ components:
             type: http
             scheme: bearer
             bearerFormat: JWT
-            description:
-                "登录成功后返回的JWT Token，请在请求头中携带 `Authorization: Bearer <token>`"
+            description: "登录成功后返回的JWT Token，请在请求头中携带 `Authorization: Bearer <token>`"
 
     schemas:
         # 通用响应封装
@@ -50,45 +49,7 @@ components:
                 data:
                     type: object
 
-        PageResult:
-            type: object
-            properties:
-                total:
-                    type: integer
-                    example: 100
-                pageNum:
-                    type: integer
-                    example: 1
-                pageSize:
-                    type: integer
-                    example: 10
-                list:
-                    type: array
-
-        # 登录
-        LoginRequest:
-            type: object
-            required:
-                - empNo
-                - passwordHash
-            properties:
-                empNo:
-                    type: string
-                    description: 员工工号
-                    example: "EXP20260001"
-                passwordHash:
-                    type: string
-                    description: 密码的哈希值，需后端加盐后重哈希存储
-                    example: "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92"
-
-        LoginResponse:
-            type: object
-            properties:
-                token:
-                    type: string
-                    description: JWT Token
-                userInfo:
-                    $ref: '#/components/schemas/UserInfo'
+        # 用户相关
         UserInfo:
             type: object
             properties:
@@ -106,29 +67,200 @@ components:
                 deptName:
                     type: string
 
-        # 打卡
+        # 登录
+        LoginRequest:
+            type: object
+            required:
+                - empNo
+                - passwordHash
+            properties:
+                empNo:
+                    type: string
+                    description: 员工工号
+                    example: "EXP20260001"
+                passwordHash:
+                    type: string
+                    description: 密码哈希值
+                    example: "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92"
+
+        LoginResponse:
+            type: object
+            properties:
+                token:
+                    type: string
+                userInfo:
+                    $ref: '#/components/schemas/UserInfo'
+
+        # 打卡状态
+        StatusType:
+            type: integer
+            enum: [0, 1, 2, 3, 4, 5]
+            description: "0-正常，1-迟到，2-缺卡，3-请假，4-当前，5-将来"
+
+        RawTodayStatusItem:
+            type: object
+            properties:
+                locationId:
+                    type: integer
+                name:
+                    type: string
+                state:
+                    $ref: '#/components/schemas/StatusType'
+                startTime:
+                    type: string
+                    format: date-time
+                    nullable: true
+                endTime:
+                    type: string
+                    format: date-time
+                    nullable: true
+
+        RawTodayStatusResult:
+            type: object
+            properties:
+                status:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/RawTodayStatusItem'
+
+        # 打卡地点
+        LocationInfo:
+            type: object
+            properties:
+                id:
+                    type: integer
+                longitude:
+                    type: number
+                    format: double
+                latitude:
+                    type: number
+                    format: double
+                radius:
+                    type: integer
+                name:
+                    type: string
+                address:
+                    type: string
+
+        # 考勤率
+        AttendanceRateResult:
+            type: object
+            properties:
+                personalRate:
+                    type: number
+                deptAvgRate:
+                    type: number
+
+        # 打卡请求
         ClockRequest:
             type: object
             required:
                 - longitude
                 - latitude
-                - clockTime
+                - locationId
+                - time
             properties:
                 longitude:
                     type: number
                     format: double
-                    description: GPS经度
                 latitude:
                     type: number
                     format: double
-                    description: GPS纬度
-                location:
+                locationId:
+                    type: integer
+                time:
                     type: string
-                    description: 逆地理编码地址
+                    format: date-time
+
+        # 个人报表
+        RawPersonalReportInfo:
+            type: object
+            properties:
+                date:
+                    type: string
+                    format: date
                 clockTime:
                     type: string
                     format: date-time
-                    description: 打卡时间
+                status:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/RawTodayStatusItem'
+
+        RawPersonalReportResult:
+            type: object
+            properties:
+                datas:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/RawPersonalReportInfo'
+
+        # 个人统计
+        PersonalStatisticsResult:
+            type: object
+            properties:
+                late:
+                    type: integer
+                absent:
+                    type: integer
+                vacation:
+                    type: integer
+                clockDays:
+                    type: integer
+
+        # 待审批列表项
+        PendingApprovalItem:
+            type: object
+            properties:
+                appId:
+                    type: integer
+                applicantName:
+                    type: string
+                appType:
+                    type: integer
+                createTime:
+                    type: string
+                    format: date-time
+
+        # 公告项
+        NoticeItem:
+            type: object
+            properties:
+                id:
+                    type: integer
+                title:
+                    type: string
+                publishTime:
+                    type: string
+                    format: date-time
+
+        # 月度趋势
+        MonthlyTrendResult:
+            type: object
+            properties:
+                dates:
+                    type: array
+                    items:
+                        type: string
+                        format: date
+                rates:
+                    type: array
+                    items:
+                        type: number
+
+        # 以下为原有但前端未直接使用的schemas（保留）
+        PageResult:
+            type: object
+            properties:
+                total:
+                    type: integer
+                pageNum:
+                    type: integer
+                pageSize:
+                    type: integer
+                list:
+                    type: array
+
         ClockRecordVO:
             type: object
             properties:
@@ -146,7 +278,6 @@ components:
                     format: date-time
                 clockType:
                     type: integer
-                    description: 0-上班，1-下班
                 longitude:
                     type: number
                 latitude:
@@ -157,9 +288,7 @@ components:
                     type: boolean
                 status:
                     type: integer
-                    description: 0-正常，1-异常（迟到/早退）
 
-        # 考勤申请
         ApplicationSubmitRequest:
             type: object
             required:
@@ -170,7 +299,6 @@ components:
             properties:
                 appType:
                     type: integer
-                    description: 0-请假，1-加班，2-外勤，3-补卡
                 startTime:
                     type: string
                     format: date-time
@@ -179,10 +307,9 @@ components:
                     format: date-time
                 reason:
                     type: string
-                    maxLength: 255
                 attachmentUrl:
                     type: string
-                    description: 附件URL（先上传获得）
+
         ApplicationVO:
             type: object
             properties:
@@ -217,6 +344,7 @@ components:
                 createTime:
                     type: string
                     format: date-time
+
         ApprovalRequest:
             type: object
             required:
@@ -224,29 +352,9 @@ components:
             properties:
                 result:
                     type: integer
-                    description: 0-通过，1-驳回
                 comment:
                     type: string
-                    description: 驳回时必填
 
-        # 报表
-        DepartmentReportQuery:
-            type: object
-            properties:
-                deptId:
-                    type: integer
-                    description: 部门ID，管理员可传null查全公司
-                startDate:
-                    type: string
-                    format: date
-                endDate:
-                    type: string
-                    format: date
-                employeeName:
-                    type: string
-                status:
-                    type: integer
-                    description: 考勤状态筛选
         EmployeeReportVO:
             type: object
             properties:
@@ -273,7 +381,6 @@ components:
                 overtimeHours:
                     type: number
 
-        # 员工管理
         EmployeeCreateRequest:
             type: object
             required:
@@ -284,8 +391,6 @@ components:
             properties:
                 empNo:
                     type: string
-                    minLength: 6
-                    maxLength: 20
                 name:
                     type: string
                 gender:
@@ -300,7 +405,7 @@ components:
                     type: integer
                 role:
                     type: integer
-                    description: 0-员工，1-主管，2-管理员
+
         EmployeeUpdateRequest:
             type: object
             properties:
@@ -318,6 +423,7 @@ components:
                     type: integer
                 role:
                     type: integer
+
         EmployeeVO:
             type: object
             properties:
@@ -353,7 +459,6 @@ components:
                     type: string
                     format: date-time
 
-        # 考勤规则
         LocationRequest:
             type: object
             required:
@@ -372,7 +477,7 @@ components:
                     type: number
                 radius:
                     type: integer
-                    description: 有效半径，米，默认100
+
         LocationVO:
             type: object
             properties:
@@ -401,25 +506,21 @@ components:
                     type: string
                 ruleType:
                     type: integer
-                    description: 0-固定班次，1-弹性工作制
                 morningStart:
                     type: string
-                    format: time
                 morningEnd:
                     type: string
-                    format: time
                 afternoonStart:
                     type: string
-                    format: time
                 afternoonEnd:
                     type: string
-                    format: time
                 lateMinutes:
                     type: integer
                 earlyMinutes:
                     type: integer
                 workHoursPerDay:
                     type: number
+
         AttendanceRuleVO:
             type: object
             properties:
@@ -459,7 +560,6 @@ components:
                     type: integer
                 deptId:
                     type: integer
-                    description: 关联部门ID，可选
                 locationIds:
                     type: array
                     items:
@@ -468,6 +568,7 @@ components:
                     type: array
                     items:
                         type: integer
+
         AttendanceGroupVO:
             type: object
             properties:
@@ -492,7 +593,6 @@ components:
                 status:
                     type: integer
 
-        # 组织架构
         DepartmentRequest:
             type: object
             required:
@@ -504,6 +604,7 @@ components:
                     type: integer
                 deptLeaderId:
                     type: integer
+
         DepartmentVO:
             type: object
             properties:
@@ -538,6 +639,7 @@ components:
                     type: string
                 deptId:
                     type: integer
+
         PositionVO:
             type: object
             properties:
@@ -552,7 +654,6 @@ components:
                 status:
                     type: integer
 
-        # 导出
         ExportRequest:
             type: object
             properties:
@@ -568,7 +669,6 @@ components:
                     type: array
                     items:
                         type: string
-                    description: 需要导出的字段列表
 
 paths:
     # ==================== 认证授权 ====================
@@ -596,11 +696,11 @@ paths:
                         application/json:
                             schema:
                                 allOf:
-                                    -   $ref: '#/components/schemas/Response'
-                                    -   type: object
-                                        properties:
-                                            data:
-                                                $ref: '#/components/schemas/LoginResponse'
+                                    - $ref: '#/components/schemas/Response'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/LoginResponse'
                 '401':
                     description: 工号或密码错误
                 '403':
@@ -612,10 +712,31 @@ paths:
                 - 认证授权
             summary: 用户登出
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             responses:
                 '200':
                     description: 登出成功
+
+    # ==================== 用户信息 ====================
+    /user/info:
+        post:
+            tags:
+                - 认证授权
+            summary: 获取当前用户信息
+            security:
+                - BearerAuth: []
+            responses:
+                '200':
+                    description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/Response'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/UserInfo'
 
     # ==================== 打卡管理 ====================
     /clock/record:
@@ -625,7 +746,7 @@ paths:
             summary: 执行打卡
             operationId: clockIn
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             requestBody:
                 required: true
                 content:
@@ -644,25 +765,21 @@ paths:
                         application/json:
                             schema:
                                 allOf:
-                                    -   $ref: '#/components/schemas/Response'
-                                    -   type: object
-                                        properties:
-                                            data:
-                                                $ref: '#/components/schemas/ClockRecordVO'
+                                    - $ref: '#/components/schemas/Response'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              type: boolean
                 '400':
                     description: 打卡失败（不在范围、重复打卡等）
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/Response'
 
     /clock/today-status:
-        get:
+        post:
             tags:
                 - 打卡管理
             summary: 获取今日打卡状态
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             responses:
                 '200':
                     description: 成功
@@ -670,20 +787,43 @@ paths:
                         application/json:
                             schema:
                                 allOf:
-                                    -   $ref: '#/components/schemas/Response'
-                                    -   type: object
-                                        properties:
-                                            data:
-                                                type: object
-                                                properties:
-                                                    hasClockIn:
-                                                        type: boolean
-                                                    clockInTime:
-                                                        type: string
-                                                    hasClockOut:
-                                                        type: boolean
-                                                    clockOutTime:
-                                                        type: string
+                                    - $ref: '#/components/schemas/Response'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/RawTodayStatusResult'
+
+    /clock/location:
+        post:
+            tags:
+                - 打卡管理
+            summary: 获取打卡地点详情
+            security:
+                - BearerAuth: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required:
+                                - data
+                            properties:
+                                data:
+                                    type: integer
+                                    description: 地点ID
+            responses:
+                '200':
+                    description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/Response'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/LocationInfo'
 
     /clock/my-records:
         get:
@@ -691,14 +831,14 @@ paths:
                 - 打卡管理
             summary: 查询个人打卡记录（日历/列表）
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             parameters:
-                -   name: yearMonth
-                    in: query
-                    description: 格式 YYYY-MM
-                    schema:
-                        type: string
-                        example: "2026-03"
+                - name: yearMonth
+                  in: query
+                  description: 格式 YYYY-MM
+                  schema:
+                      type: string
+                      example: "2026-03"
             responses:
                 '200':
                     description: 成功
@@ -706,13 +846,13 @@ paths:
                         application/json:
                             schema:
                                 allOf:
-                                    -   $ref: '#/components/schemas/Response'
-                                    -   type: object
-                                        properties:
-                                            data:
-                                                type: array
-                                                items:
-                                                    $ref: '#/components/schemas/ClockRecordVO'
+                                    - $ref: '#/components/schemas/Response'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              type: array
+                                              items:
+                                                  $ref: '#/components/schemas/ClockRecordVO'
 
     # ==================== 申请审批 ====================
     /application/submit:
@@ -721,7 +861,7 @@ paths:
                 - 申请审批
             summary: 提交考勤申请
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             requestBody:
                 required: true
                 content:
@@ -740,11 +880,11 @@ paths:
                         application/json:
                             schema:
                                 allOf:
-                                    -   $ref: '#/components/schemas/Response'
-                                    -   type: object
-                                        properties:
-                                            data:
-                                                $ref: '#/components/schemas/ApplicationVO'
+                                    - $ref: '#/components/schemas/Response'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/ApplicationVO'
 
     /application/{appId}/cancel:
         put:
@@ -752,13 +892,13 @@ paths:
                 - 申请审批
             summary: 撤销申请（仅待审批状态）
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             parameters:
-                -   name: appId
-                    in: path
-                    required: true
-                    schema:
-                        type: integer
+                - name: appId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
             responses:
                 '200':
                     description: 撤销成功
@@ -769,23 +909,22 @@ paths:
                 - 申请审批
             summary: 查询我的申请记录
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             parameters:
-                -   name: pageNum
-                    in: query
-                    schema:
-                        type: integer
-                        default: 1
-                -   name: pageSize
-                    in: query
-                    schema:
-                        type: integer
-                        default: 10
-                -   name: status
-                    in: query
-                    description: 审批状态筛选
-                    schema:
-                        type: integer
+                - name: pageNum
+                  in: query
+                  schema:
+                      type: integer
+                      default: 1
+                - name: pageSize
+                  in: query
+                  schema:
+                      type: integer
+                      default: 10
+                - name: status
+                  in: query
+                  schema:
+                      type: integer
             responses:
                 '200':
                     description: 成功
@@ -793,28 +932,19 @@ paths:
                         application/json:
                             schema:
                                 allOf:
-                                    -   $ref: '#/components/schemas/Response'
-                                    -   type: object
-                                        properties:
-                                            data:
-                                                $ref: '#/components/schemas/PageResult'
+                                    - $ref: '#/components/schemas/Response'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/PageResult'
 
-    /application/pending-approvals:
+    /application/pending-list:
         get:
             tags:
                 - 申请审批
-            summary: 查询待审批申请（部门主管/管理员）
+            summary: 获取待审批申请列表（简化版，用于首页）
             security:
-                -   BearerAuth: [ ]
-            parameters:
-                -   name: pageNum
-                    in: query
-                    schema:
-                        type: integer
-                -   name: pageSize
-                    in: query
-                    schema:
-                        type: integer
+                - BearerAuth: []
             responses:
                 '200':
                     description: 成功
@@ -822,11 +952,13 @@ paths:
                         application/json:
                             schema:
                                 allOf:
-                                    -   $ref: '#/components/schemas/Response'
-                                    -   type: object
-                                        properties:
-                                            data:
-                                                $ref: '#/components/schemas/PageResult'
+                                    - $ref: '#/components/schemas/Response'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              type: array
+                                              items:
+                                                  $ref: '#/components/schemas/PendingApprovalItem'
 
     /application/{appId}/approve:
         put:
@@ -834,13 +966,13 @@ paths:
                 - 申请审批
             summary: 审批申请
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             parameters:
-                -   name: appId
-                    in: path
-                    required: true
-                    schema:
-                        type: integer
+                - name: appId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
             requestBody:
                 required: true
                 content:
@@ -861,22 +993,22 @@ paths:
         get:
             tags:
                 - 报表数据
-            summary: 个人考勤报表（员工）
+            summary: 个人考勤报表（日报详情）
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             parameters:
-                -   name: startDate
-                    in: query
-                    required: true
-                    schema:
-                        type: string
-                        format: date
-                -   name: endDate
-                    in: query
-                    required: true
-                    schema:
-                        type: string
-                        format: date
+                - name: startTime
+                  in: query
+                  required: true
+                  schema:
+                      type: string
+                      format: date-time
+                - name: endTime
+                  in: query
+                  required: true
+                  schema:
+                      type: string
+                      format: date-time
             responses:
                 '200':
                     description: 成功
@@ -884,11 +1016,44 @@ paths:
                         application/json:
                             schema:
                                 allOf:
-                                    -   $ref: '#/components/schemas/Response'
-                                    -   type: object
-                                        properties:
-                                            data:
-                                                $ref: '#/components/schemas/EmployeeReportVO'
+                                    - $ref: '#/components/schemas/Response'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/RawPersonalReportResult'
+
+    /report/statistics:
+        get:
+            tags:
+                - 报表数据
+            summary: 个人考勤统计（迟到/缺卡/请假/出勤天数）
+            security:
+                - BearerAuth: []
+            parameters:
+                - name: startTime
+                  in: query
+                  required: true
+                  schema:
+                      type: string
+                      format: date-time
+                - name: endTime
+                  in: query
+                  required: true
+                  schema:
+                      type: string
+                      format: date-time
+            responses:
+                '200':
+                    description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/Response'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/PersonalStatisticsResult'
 
     /report/department:
         get:
@@ -896,39 +1061,38 @@ paths:
                 - 报表数据
             summary: 部门/公司考勤报表（主管/管理员）
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             parameters:
-                -   name: deptId
-                    in: query
-                    description: 部门ID，管理员可空查全公司
-                    schema:
-                        type: integer
-                -   name: startDate
-                    in: query
-                    required: true
-                    schema:
-                        type: string
-                        format: date
-                -   name: endDate
-                    in: query
-                    required: true
-                    schema:
-                        type: string
-                        format: date
-                -   name: employeeName
-                    in: query
-                    schema:
-                        type: string
-                -   name: pageNum
-                    in: query
-                    schema:
-                        type: integer
-                        default: 1
-                -   name: pageSize
-                    in: query
-                    schema:
-                        type: integer
-                        default: 10
+                - name: deptId
+                  in: query
+                  schema:
+                      type: integer
+                - name: startDate
+                  in: query
+                  required: true
+                  schema:
+                      type: string
+                      format: date
+                - name: endDate
+                  in: query
+                  required: true
+                  schema:
+                      type: string
+                      format: date
+                - name: employeeName
+                  in: query
+                  schema:
+                      type: string
+                - name: pageNum
+                  in: query
+                  schema:
+                      type: integer
+                      default: 1
+                - name: pageSize
+                  in: query
+                  schema:
+                      type: integer
+                      default: 10
             responses:
                 '200':
                     description: 成功
@@ -936,11 +1100,11 @@ paths:
                         application/json:
                             schema:
                                 allOf:
-                                    -   $ref: '#/components/schemas/Response'
-                                    -   type: object
-                                        properties:
-                                            data:
-                                                $ref: '#/components/schemas/PageResult'
+                                    - $ref: '#/components/schemas/Response'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/PageResult'
 
     /report/export:
         post:
@@ -948,7 +1112,7 @@ paths:
                 - 报表数据
             summary: 导出考勤数据Excel
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             requestBody:
                 required: true
                 content:
@@ -969,35 +1133,14 @@ paths:
                                 type: string
                                 format: binary
 
-    # ==================== 员工账号管理 ====================
-    /admin/employees:
+    # ==================== 首页专用接口 ====================
+    /home/attendance-rate:
         get:
             tags:
-                - 员工账号管理
-            summary: 分页查询员工列表
+                - 报表数据
+            summary: 获取用户本月考勤率（个人/部门平均）
             security:
-                -   BearerAuth: [ ]
-            parameters:
-                -   name: pageNum
-                    in: query
-                    schema:
-                        type: integer
-                -   name: pageSize
-                    in: query
-                    schema:
-                        type: integer
-                -   name: empNo
-                    in: query
-                    schema:
-                        type: string
-                -   name: name
-                    in: query
-                    schema:
-                        type: string
-                -   name: deptId
-                    in: query
-                    schema:
-                        type: integer
+                - BearerAuth: []
             responses:
                 '200':
                     description: 成功
@@ -1005,18 +1148,125 @@ paths:
                         application/json:
                             schema:
                                 allOf:
-                                    -   $ref: '#/components/schemas/Response'
-                                    -   type: object
-                                        properties:
-                                            data:
-                                                $ref: '#/components/schemas/PageResult'
+                                    - $ref: '#/components/schemas/Response'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/AttendanceRateResult'
+
+    /home/pending-approval-count:
+        get:
+            tags:
+                - 申请审批
+            summary: 获取待审批申请数量
+            security:
+                - BearerAuth: []
+            responses:
+                '200':
+                    description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/Response'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              type: object
+                                              properties:
+                                                  count:
+                                                      type: integer
+
+    /home/notices:
+        get:
+            tags:
+                - 通用
+            summary: 获取公告列表（标题+时间）
+            security:
+                - BearerAuth: []
+            responses:
+                '200':
+                    description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/Response'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              type: array
+                                              items:
+                                                  $ref: '#/components/schemas/NoticeItem'
+
+    /home/monthly-trend:
+        get:
+            tags:
+                - 报表数据
+            summary: 获取月度考勤率趋势（折线图数据）
+            security:
+                - BearerAuth: []
+            responses:
+                '200':
+                    description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/Response'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/MonthlyTrendResult'
+
+    # ==================== 员工账号管理 ====================
+    /admin/employees:
+        get:
+            tags:
+                - 员工账号管理
+            summary: 分页查询员工列表
+            security:
+                - BearerAuth: []
+            parameters:
+                - name: pageNum
+                  in: query
+                  schema:
+                      type: integer
+                - name: pageSize
+                  in: query
+                  schema:
+                      type: integer
+                - name: empNo
+                  in: query
+                  schema:
+                      type: string
+                - name: name
+                  in: query
+                  schema:
+                      type: string
+                - name: deptId
+                  in: query
+                  schema:
+                      type: integer
+            responses:
+                '200':
+                    description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/Response'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/PageResult'
 
         post:
             tags:
                 - 员工账号管理
             summary: 新增员工
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             requestBody:
                 required: true
                 content:
@@ -1035,11 +1285,11 @@ paths:
                         application/json:
                             schema:
                                 allOf:
-                                    -   $ref: '#/components/schemas/Response'
-                                    -   type: object
-                                        properties:
-                                            data:
-                                                $ref: '#/components/schemas/EmployeeVO'
+                                    - $ref: '#/components/schemas/Response'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/EmployeeVO'
 
     /admin/employees/{employeeId}:
         get:
@@ -1047,28 +1297,37 @@ paths:
                 - 员工账号管理
             summary: 获取员工详情
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             parameters:
-                -   name: employeeId
-                    in: path
-                    required: true
-                    schema:
-                        type: integer
+                - name: employeeId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
             responses:
                 '200':
                     description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/Response'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/EmployeeVO'
         put:
             tags:
                 - 员工账号管理
             summary: 编辑员工信息
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             parameters:
-                -   name: employeeId
-                    in: path
-                    required: true
-                    schema:
-                        type: integer
+                - name: employeeId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
             requestBody:
                 required: true
                 content:
@@ -1088,13 +1347,13 @@ paths:
                 - 员工账号管理
             summary: 删除员工
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             parameters:
-                -   name: employeeId
-                    in: path
-                    required: true
-                    schema:
-                        type: integer
+                - name: employeeId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
             responses:
                 '200':
                     description: 删除成功
@@ -1105,13 +1364,13 @@ paths:
                 - 员工账号管理
             summary: 启用/禁用员工账号
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             parameters:
-                -   name: employeeId
-                    in: path
-                    required: true
-                    schema:
-                        type: integer
+                - name: employeeId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
             requestBody:
                 required: true
                 content:
@@ -1139,13 +1398,13 @@ paths:
                 - 员工账号管理
             summary: 重置密码（默认密码）
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             parameters:
-                -   name: employeeId
-                    in: path
-                    required: true
-                    schema:
-                        type: integer
+                - name: employeeId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
             responses:
                 '200':
                     description: 重置成功
@@ -1157,16 +1416,27 @@ paths:
                 - 考勤规则配置
             summary: 查询所有打卡地点
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             responses:
                 '200':
                     description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/Response'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              type: array
+                                              items:
+                                                  $ref: '#/components/schemas/LocationVO'
         post:
             tags:
                 - 考勤规则配置
             summary: 新增打卡地点
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             requestBody:
                 required: true
                 content:
@@ -1188,13 +1458,13 @@ paths:
                 - 考勤规则配置
             summary: 编辑打卡地点
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             parameters:
-                -   name: locId
-                    in: path
-                    required: true
-                    schema:
-                        type: integer
+                - name: locId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
             requestBody:
                 required: true
                 content:
@@ -1206,18 +1476,24 @@ paths:
                             properties:
                                 data:
                                     $ref: '#/components/schemas/LocationRequest'
+            responses:
+                '200':
+                    description: 成功
         delete:
             tags:
                 - 考勤规则配置
             summary: 删除打卡地点
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             parameters:
-                -   name: locId
-                    in: path
-                    required: true
-                    schema:
-                        type: integer
+                - name: locId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+            responses:
+                '200':
+                    description: 成功
 
     /admin/rules:
         get:
@@ -1225,16 +1501,27 @@ paths:
                 - 考勤规则配置
             summary: 查询所有考勤规则
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             responses:
                 '200':
                     description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/Response'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              type: array
+                                              items:
+                                                  $ref: '#/components/schemas/AttendanceRuleVO'
         post:
             tags:
                 - 考勤规则配置
             summary: 新增考勤规则
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             requestBody:
                 required: true
                 content:
@@ -1246,6 +1533,9 @@ paths:
                             properties:
                                 data:
                                     $ref: '#/components/schemas/AttendanceRuleRequest'
+            responses:
+                '200':
+                    description: 成功
 
     /admin/rules/{ruleId}:
         put:
@@ -1253,13 +1543,13 @@ paths:
                 - 考勤规则配置
             summary: 编辑考勤规则
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             parameters:
-                -   name: ruleId
-                    in: path
-                    required: true
-                    schema:
-                        type: integer
+                - name: ruleId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
             requestBody:
                 required: true
                 content:
@@ -1271,18 +1561,24 @@ paths:
                             properties:
                                 data:
                                     $ref: '#/components/schemas/AttendanceRuleRequest'
+            responses:
+                '200':
+                    description: 成功
         delete:
             tags:
                 - 考勤规则配置
             summary: 删除考勤规则
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             parameters:
-                -   name: ruleId
-                    in: path
-                    required: true
-                    schema:
-                        type: integer
+                - name: ruleId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+            responses:
+                '200':
+                    description: 成功
 
     /admin/groups:
         get:
@@ -1290,16 +1586,27 @@ paths:
                 - 考勤规则配置
             summary: 查询所有考勤组
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             responses:
                 '200':
                     description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/Response'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              type: array
+                                              items:
+                                                  $ref: '#/components/schemas/AttendanceGroupVO'
         post:
             tags:
                 - 考勤规则配置
             summary: 新增考勤组
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             requestBody:
                 required: true
                 content:
@@ -1311,6 +1618,9 @@ paths:
                             properties:
                                 data:
                                     $ref: '#/components/schemas/AttendanceGroupRequest'
+            responses:
+                '200':
+                    description: 成功
 
     /admin/groups/{groupId}:
         put:
@@ -1318,13 +1628,13 @@ paths:
                 - 考勤规则配置
             summary: 编辑考勤组
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             parameters:
-                -   name: groupId
-                    in: path
-                    required: true
-                    schema:
-                        type: integer
+                - name: groupId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
             requestBody:
                 required: true
                 content:
@@ -1336,18 +1646,24 @@ paths:
                             properties:
                                 data:
                                     $ref: '#/components/schemas/AttendanceGroupRequest'
+            responses:
+                '200':
+                    description: 成功
         delete:
             tags:
                 - 考勤规则配置
             summary: 删除考勤组
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             parameters:
-                -   name: groupId
-                    in: path
-                    required: true
-                    schema:
-                        type: integer
+                - name: groupId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+            responses:
+                '200':
+                    description: 成功
 
     /admin/groups/{groupId}/employees:
         post:
@@ -1355,13 +1671,13 @@ paths:
                 - 考勤规则配置
             summary: 为考勤组分配员工
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             parameters:
-                -   name: groupId
-                    in: path
-                    required: true
-                    schema:
-                        type: integer
+                - name: groupId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
             requestBody:
                 required: true
                 content:
@@ -1380,6 +1696,9 @@ paths:
                                             type: array
                                             items:
                                                 type: integer
+            responses:
+                '200':
+                    description: 成功
 
     # ==================== 组织架构维护 ====================
     /admin/departments/tree:
@@ -1388,7 +1707,7 @@ paths:
                 - 组织架构维护
             summary: 获取部门树形结构
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             responses:
                 '200':
                     description: 成功
@@ -1396,13 +1715,13 @@ paths:
                         application/json:
                             schema:
                                 allOf:
-                                    -   $ref: '#/components/schemas/Response'
-                                    -   type: object
-                                        properties:
-                                            data:
-                                                type: array
-                                                items:
-                                                    $ref: '#/components/schemas/DepartmentVO'
+                                    - $ref: '#/components/schemas/Response'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              type: array
+                                              items:
+                                                  $ref: '#/components/schemas/DepartmentVO'
 
     /admin/departments:
         post:
@@ -1410,7 +1729,7 @@ paths:
                 - 组织架构维护
             summary: 新增部门
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             requestBody:
                 required: true
                 content:
@@ -1422,6 +1741,9 @@ paths:
                             properties:
                                 data:
                                     $ref: '#/components/schemas/DepartmentRequest'
+            responses:
+                '200':
+                    description: 成功
 
     /admin/departments/{deptId}:
         put:
@@ -1429,13 +1751,13 @@ paths:
                 - 组织架构维护
             summary: 编辑部门
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             parameters:
-                -   name: deptId
-                    in: path
-                    required: true
-                    schema:
-                        type: integer
+                - name: deptId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
             requestBody:
                 required: true
                 content:
@@ -1447,18 +1769,24 @@ paths:
                             properties:
                                 data:
                                     $ref: '#/components/schemas/DepartmentRequest'
+            responses:
+                '200':
+                    description: 成功
         delete:
             tags:
                 - 组织架构维护
             summary: 删除部门（需无子部门无员工）
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             parameters:
-                -   name: deptId
-                    in: path
-                    required: true
-                    schema:
-                        type: integer
+                - name: deptId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+            responses:
+                '200':
+                    description: 成功
 
     /admin/positions:
         get:
@@ -1466,21 +1794,32 @@ paths:
                 - 组织架构维护
             summary: 获取岗位列表
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             parameters:
-                -   name: deptId
-                    in: query
-                    schema:
-                        type: integer
+                - name: deptId
+                  in: query
+                  schema:
+                      type: integer
             responses:
                 '200':
                     description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/Response'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              type: array
+                                              items:
+                                                  $ref: '#/components/schemas/PositionVO'
         post:
             tags:
                 - 组织架构维护
             summary: 新增岗位
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             requestBody:
                 required: true
                 content:
@@ -1492,6 +1831,9 @@ paths:
                             properties:
                                 data:
                                     $ref: '#/components/schemas/PositionRequest'
+            responses:
+                '200':
+                    description: 成功
 
     /admin/positions/{positionId}:
         put:
@@ -1499,13 +1841,13 @@ paths:
                 - 组织架构维护
             summary: 编辑岗位
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             parameters:
-                -   name: positionId
-                    in: path
-                    required: true
-                    schema:
-                        type: integer
+                - name: positionId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
             requestBody:
                 required: true
                 content:
@@ -1517,18 +1859,24 @@ paths:
                             properties:
                                 data:
                                     $ref: '#/components/schemas/PositionRequest'
+            responses:
+                '200':
+                    description: 成功
         delete:
             tags:
                 - 组织架构维护
             summary: 删除岗位（需无员工）
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             parameters:
-                -   name: positionId
-                    in: path
-                    required: true
-                    schema:
-                        type: integer
+                - name: positionId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+            responses:
+                '200':
+                    description: 成功
 
     # ==================== 文件上传 ====================
     /upload:
@@ -1537,7 +1885,7 @@ paths:
                 - 通用
             summary: 上传附件（图片、PDF）
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             requestBody:
                 required: true
                 content:
@@ -1555,9 +1903,9 @@ paths:
                         application/json:
                             schema:
                                 allOf:
-                                    -   $ref: '#/components/schemas/Response'
-                                    -   type: object
-                                        properties:
-                                            data:
-                                                type: string
-                                                description: 可访问的附件URL
+                                    - $ref: '#/components/schemas/Response'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              type: string
+                                              description: 可访问的附件URL
