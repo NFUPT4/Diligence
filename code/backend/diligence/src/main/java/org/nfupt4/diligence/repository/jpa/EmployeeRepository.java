@@ -51,4 +51,10 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
     /** 按部门与角色查询（如查找部门主管） */
     List<Employee> findByDepartment_DeptIdAndRole(Long deptId, RoleEnum role);
 
+    /** 按部门查询员工列表 */
+    List<Employee> findByDepartment_DeptId(Long deptId);
+
+    /** 按岗位查询员工列表 */
+    List<Employee> findByPosition_PositionId(Long positionId);
+
 }

@@ -44,6 +44,9 @@ public class Position {
     @Column(name = "position_name", nullable = false, unique = true, length = 64)
     private String positionName;
 
+    @Column(name = "dept_id")
+    private Long deptId;
+
     @Column(name = "status", columnDefinition = "TINYINT(1) DEFAULT 1")
     private Integer status = 1;
 

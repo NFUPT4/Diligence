@@ -17,6 +17,7 @@ package org.nfupt4.diligence.config;
  * @license CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/)
  */
 
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -27,19 +28,9 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.context.annotation.Bean;
 
 
-/**
- * 安全配置。
- *
- * <p>首次出现的注解：
- * <ul>
- *   <li>{@code @Configuration}：声明该类为 Spring 配置类。</li>
- *   <li>{@code @EnableWebSecurity}：启用 Spring Security 的 Web 安全支持。</li>
- *   <li>{@code @Bean}：方法返回值纳入 Spring 容器管理。</li>
- * </ul>
- * </p>
- */
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     /**
