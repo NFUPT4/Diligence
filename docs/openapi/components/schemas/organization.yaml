@@ -1,0 +1,62 @@
+DepartmentNode:
+  type: object
+  properties:
+    deptId:
+      type: integer
+    deptName:
+      type: string
+    parentId:
+      type: integer
+      nullable: true
+    leaderId:
+      type: integer
+      nullable: true
+    leaderName:
+      type: string
+    status:
+      type: integer
+    children:
+      type: array
+      items:
+        $ref: '#/DepartmentNode'
+
+DepartmentRequest:
+  type: object
+  required:
+    - deptName
+  properties:
+    deptName:
+      type: string
+    parentId:
+      type: integer
+    leaderId:
+      type: integer
+    status:
+      type: integer
+      enum: [0,1]
+
+PositionVO:
+  type: object
+  properties:
+    positionId:
+      type: integer
+    positionName:
+      type: string
+    deptId:
+      type: integer
+    deptName:
+      type: string
+    status:
+      type: integer
+      enum: [0,1]
+
+PositionRequest:
+  type: object
+  required:
+    - positionName
+    - deptId
+  properties:
+    positionName:
+      type: string
+    deptId:
+      type: integer
