@@ -1,0 +1,51 @@
+EmployeeReportRow:
+  type: object
+  properties:
+    employeeId:
+      type: integer
+    empNo:
+      type: string
+    name:
+      type: string
+    deptName:
+      type: string
+    totalWorkDays:
+      type: integer
+      description: 应出勤天数
+    actualWorkDays:
+      type: integer
+      description: 实际出勤天数
+    normalDays:
+      type: integer
+      description: 正常天数
+    lateDays:
+      type: integer
+      description: 迟到次数
+    earlyDays:
+      type: integer
+      description: 早退次数
+    absentDays:
+      type: integer
+      description: 缺勤/缺卡天数
+    attendanceRate:
+      type: number
+      format: float
+      description: 出勤率(%)
+
+ExportRequest:
+  type: object
+  properties:
+    deptId:
+      type: integer
+      description: 部门ID，为空则全公司
+    startDate:
+      type: string
+      format: date
+    endDate:
+      type: string
+      format: date
+    fields:
+      type: array
+      items:
+        type: string
+      description: 需要导出的字段列表
