@@ -141,3 +141,19 @@ export namespace homeApi {
         return await http.get<{ dates: string[]; rates: number[] }>("/home/monthly-trend");
     }
 }
+
+
+// eslint-disable-next-line @typescript-eslint/no-namespace
+export namespace applicationApi {
+    export async function submitApplication(data: any) {
+        return await http.post<any>("/application/submit", { data });
+    }
+
+    export async function getMyApplications() {
+        return await http.get<any[]>("/application/my-applications");
+    }
+
+    export async function cancelApplication(appId: number) {
+        return await http.put(`/application/${appId}/cancel`);
+    }
+}

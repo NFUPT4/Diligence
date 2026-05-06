@@ -28,7 +28,16 @@
         "positive-confirm": "确定",
         "back-to": "返回{name}",
         "longitude": "经度",
-        "latitude": "纬度"
+        "latitude": "纬度",
+        "week": {
+            "mon": "一",
+            "tue": "二",
+            "wed": "三",
+            "thu": "四",
+            "fri": "五",
+            "sat": "六",
+            "sun": "日"
+        }
     },
     "auth": {
         "template": {
@@ -188,131 +197,66 @@
                 "title": "系统公告",
                 "empty": "暂无公告"
             }
-        },
-        "approval": {
-            "template": {
-                "title": "待审批申请",
-                "badge": "条待处理"
-            }
-        },
-        "shortcut-approval": {
-            "template": {
-                "title": "考勤申请",
-                "desc": "请假/加班/补卡"
-            }
-        },
-        "shortcut-record": {
-            "template": {
-                "title": "个人考勤记录",
-                "desc": "日历/列表视图"
-            }
-        },
-        "shortcut-charts": {
-            "template": {
-                "title": "部门考勤报表",
-                "desc": "团队出勤率"
-            }
-        },
-        "shortcut-organization": {
-            "template": {
-                "title": "组织架构",
-                "desc": "部门/岗位管理"
-            }
-        },
-        "trend": {
-            "template": {
-                "title": "月度考勤趋势"
-            }
-        },
-        "notice": {
-            "template": {
-                "title": "系统公告"
-            }
-        },
-        "approval": {
-            "template": {
-                "title": "待审批申请",
-                "badge": "条待处理"
-            }
-        },
-        "shortcut-approval": {
-            "template": {
-                "title": "考勤申请",
-                "desc": "请假/加班/补卡"
-            }
-        },
-        "shortcut-record": {
-            "template": {
-                "title": "个人考勤记录",
-                "desc": "日历/列表视图"
-            }
-        },
-        "shortcut-charts": {
-            "template": {
-                "title": "部门考勤报表",
-                "desc": "团队出勤率"
-            }
-        },
-        "shortcut-organization": {
-            "template": {
-                "title": "组织架构",
-                "desc": "部门/岗位管理"
-            }
-        },
-        "trend": {
-            "template": {
-                "title": "月度考勤趋势"
-            }
-        },
-        "notice": {
-            "template": {
-                "title": "系统公告"
-            }
-        },
-        "approval": {
-            "template": {
-                "title": "待审批申请",
-                "badge": "条待处理"
-            }
-        },
-        "shortcut-approval": {
-            "template": {
-                "title": "考勤申请",
-                "desc": "请假/加班/补卡"
-            }
-        },
-        "shortcut-record": {
-            "template": {
-                "title": "个人考勤记录",
-                "desc": "日历/列表视图"
-            }
-        },
-        "shortcut-charts": {
-            "template": {
-                "title": "部门考勤报表",
-                "desc": "团队出勤率"
-            }
-        },
-        "shortcut-organization": {
-            "template": {
-                "title": "组织架构",
-                "desc": "部门/岗位管理"
-            }
-        },
-        "trend": {
-            "template": {
-                "title": "月度考勤趋势"
-            }
-        },
-        "notice": {
-            "template": {
-                "title": "系统公告"
-            }
         }
     },
     "my-attendance": {
         "template": {
-            "title": "我的考勤"
+            "title": "我的考勤",
+            "calendar": "考勤日历",
+            "complete": "全部完成",
+            "absent": "全部缺勤",
+            "clock-details": "打卡记录明细",
+            "recent-time": "近{time}天",
+            "date": "日期",
+            "detail": "详情",
+            "clock-rate": "打卡率"
+        }
+    },
+    "application-create": {
+        "template": {
+            "title": "考勤申请",
+            "fill-form": "填写申请单",
+            "required-fields": "* 必填项",
+            "app-type": "申请类型",
+            "type-leave": "请假",
+            "type-overtime": "加班",
+            "type-fieldwork": "外勤",
+            "type-makeup": "补卡",
+            "leave-type": "请假类型",
+            "leave-annual": "年假",
+            "leave-sick": "病假",
+            "leave-personal": "事假",
+            "compensation": "加班补偿",
+            "compensation-money": "加班费",
+            "compensation-time": "调休",
+            "fieldwork-location": "外勤地点",
+            "makeup-date": "补卡日期",
+            "makeup-period": "补卡时段",
+            "period-morning": "上班卡",
+            "period-afternoon": "下班卡",
+            "start-time": "开始时间",
+            "end-time": "结束时间",
+            "reason": "事由",
+            "attachment": "附件",
+            "submit": "提交申请",
+            "recent-records": "最近申请记录",
+            "status-pending": "待审批",
+            "status-approved": "已通过",
+            "status-rejected": "已驳回",
+            "status-cancelled": "已撤销",
+            "cancel": "撤销",
+            "view-all": "查看全部",
+            "approval-tip": "申请提交后将由直属上级审批，请耐心等待。",
+            "no-records": "暂无申请记录"
+        },
+        "script": {
+            "submit-success": "申请已提交！",
+            "submit-failed": "提交失败，请重试",
+            "cancel-success": "撤销成功",
+            "cancel-confirm": "确定要撤销该申请吗？",
+            "fetch-failed": "获取申请记录失败",
+            "upload-success": "上传成功",
+            "upload-failed": "上传失败"
         }
     }
 }
