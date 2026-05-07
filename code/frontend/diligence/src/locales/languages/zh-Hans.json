@@ -15,7 +15,8 @@
             "home": "首页面板",
             "my-attendance": "我的考勤",
             "data-view": "数据查看",
-            "system-management": "系统管理"
+            "system-management": "系统管理",
+            "attendance-application": "考勤申请"
         },
         "year": "年",
         "month": "月",
@@ -247,7 +248,22 @@
             "cancel": "撤销",
             "view-all": "查看全部",
             "approval-tip": "申请提交后将由直属上级审批，请耐心等待。",
-            "no-records": "暂无申请记录"
+            "no-records": "暂无申请记录",
+            "enter-location": "外勤地点",
+            "select-date": "请选择日期",
+            "select-start": "请选择开始时间",
+            "select-end": "请选择结束时间",
+            "reason-placeholder": "请简要说明申请事由",
+            "drag-or-click": "点击或拖动上传附件",
+            "upload-tip": "支持 .jpg, .png, .pdf，单个≤10MB",
+            "required-type": "请选择申请类型",
+            "required-reason": "请填写申请事由",
+            "reason-length": "申请事由不能超过500字",
+            "required-leave-type": "请选择请假类型",
+            "required-compensation": "请选择加班补偿",
+            "required-location": "请选择外勤地点",
+            "required-makeup-date": "请选择补卡日期",
+            "required-makeup-period": "请选择补卡时段"
         },
         "script": {
             "submit-success": "申请已提交！",
