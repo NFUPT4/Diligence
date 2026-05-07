@@ -15,7 +15,9 @@
  * @desc api封装
  * @copyright CC BY-NC-SA 2026. All rights reserved.
  * */
+import type { AxiosProgressEvent } from "axios";
 import { http } from "@/utils/service";
+import { MyApplicationItem, StatusType, SubmitApplicationData, SubmitApplicationRequest } from "@/types/common";
 import type {
     LoginData,
     LoginResult,
@@ -31,7 +33,6 @@ import type {
     PersonalStatisticsData,
     PersonalStatisticsResult
 } from "@/types/common";
-import { StatusType } from "@/types/common";
 
 // eslint-disable-next-line @typescript-eslint/no-namespace
 export namespace authApi {
@@ -145,15 +146,23 @@ export namespace homeApi {
 
 // eslint-disable-next-line @typescript-eslint/no-namespace
 export namespace applicationApi {
-    export async function submitApplication(data: any) {
-        return await http.post<any>("/application/submit", { data });
+    export async function submitApplication(data: SubmitApplicationData) {
+        return await http.post<MyApplicationItem>("/application/submit", { data });
     }
 
     export async function getMyApplications() {
-        return await http.get<any[]>("/application/my-applications");
+        return await http.get<MyApplicationItem[]>("/application/my-applications");
     }
 
     export async function cancelApplication(appId: number) {
         return await http.put(`/application/${appId}/cancel`);
+    }
+}
+
+
+// eslint-disable-next-line @typescript-eslint/no-namespace
+export namespace fileApi {
+    export async function upload(data: { data: FormData; onUploadProgress?: (progressEvent: AxiosProgressEvent) => void }) {
+        return await http.post<string>("/upload", { data: data.data, headers: { "Content-Type": "multipart/form-data" } });
     }
 }
