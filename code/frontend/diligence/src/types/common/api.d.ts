@@ -236,3 +236,65 @@ export interface PersonalStatisticsResult {
     vacation: number;
     clockDays: number;
 }
+
+export enum AppType {
+    LEAVE,
+    OVERTIME,
+    FIELD_WORK,
+    MAKEUP
+}
+
+export enum LeaveType {
+    ANNUAL,
+    SICK,
+    PERSONAL
+}
+
+export enum CompensationType {
+    MONEY,
+    TIME_OFF
+}
+
+export enum MakeupPeriod {
+    MORNING,
+    AFTERNOON
+}
+
+export enum ApplicationStatus {
+    PENDING, // 待审批
+    APPROVED, // 已通过
+    REJECTED, // 已驳回
+    CANCELLED // 已撤销
+}
+
+// 提交申请请求参数
+export interface SubmitApplicationData {
+    type: AppType;
+    startTime: string;      // ISO datetime string
+    endTime: string;
+    reason: string;
+    attachmentUrl?: string;
+    // 动态字段（根据 appType 决定）
+    leaveType?: LeaveType;
+    compensation?: CompensationType;
+    fieldworkLocation?: string;
+    makeupDate?: string;
+    makeupPeriod?: MakeupPeriod;
+}
+
+// 申请记录项（列表项）
+export interface MyApplicationItem {
+    appId: number;
+    appType: AppType;
+    leaveType?: LeaveType;
+    compensation?: CompensationType;
+    fieldworkLocation?: string;
+    makeupDate?: string;
+    makeupPeriod?: MakeupPeriod;
+    startTime: string;
+    endTime: string;
+    reason: string;
+    attachmentUrl: string;
+    status: ApplicationStatus;
+    createTime: string;
+}
