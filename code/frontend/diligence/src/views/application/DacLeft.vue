@@ -81,7 +81,7 @@
                     <dg-float-input
                         style="width: 100%"
                         v-model="form.fieldworkLocation"
-                        :label="$t(LOCAL('enter-location'))" />
+                        :placeholder="$t(LOCAL('enter-location'))" />
                 </el-form-item>
 
                 <!-- 补卡字段 -->
