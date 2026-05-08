@@ -10,21 +10,29 @@
 <template>
     <div class="dg-float-input dfi">
         <label
-            :for="labelId"
+            v-bind="{ for: $attrs.id as Optional<string> }"
             class="dfi-label">
             <slot name="label">
-                {{ label }}
+                {{ $attrs.placeholder }}
             </slot>
         </label>
 
-        <el-input
-            :id="labelId"
-            v-model="value"
-            placeholder="1" />
+        <el-input v-bind="{ ...$attrs, placeholder: ' ' }">
+            <template
+                v-for="(_, slotName) in $slots"
+                :key="slotName"
+                #[slotName]="slotProps">
+                <slot
+                    :name="slotName"
+                    v-bind="slotProps" />
+            </template>
+        </el-input>
     </div>
 </template>
 
 <script lang="ts" setup>
+    import { Optional } from "@/types/common";
+
     /**
      * @file DgFloatInput.vue
      * @author edocsitahw
@@ -33,32 +41,25 @@
      * @desc 标签浮动输入框组件
      * @copyright CC BY-NC-SA
      * */
-    const props = defineProps({
-        labelId: { type: String },
-        label: { type: String }
-    });
-
-    const value = defineModel("value", { type: String, default: "" });
 </script>
 
 <style lang="sass" scoped>
+    @use "@/style/global" as *
 
     .dfi
         position: relative
 
-        &:focus-within &-label
-            top: 0.45rem
-            transform: translateY(0)
-            font-size: 0.75rem
-            color: #6c8eff
-
-        &:has(input:not(:placeholder-shown)) &-label
+        &:focus-within &-label,  // 聚焦时上移标签
+        &:has(input:not(:placeholder-shown)) &-label,  // 输入内容时上移标签
+        &:has(input:-webkit-autofill) &-label,  // 自动填充时上移标签
+        &:has(input:autofill) &-label
             top: 0.45rem
             transform: translateY(0)
             font-size: 0.75rem
             color: #5f6f8a   /* 非聚焦时柔和一点 */
 
         &-label
+            z-index: 1
             position: absolute
             left: 1rem
             top: 50%
@@ -69,13 +70,18 @@
             transition: 0.2s cubic-bezier(0.2, 0.9, 0.4, 1.1)
             background: transparent
 
+        $label: #{&-label}
+
         &:deep(.el-input)
             all: unset
 
         &:deep(.el-input__wrapper)
             all: unset
+            position: relative
             display: block
             box-sizing: border-box
+            border-radius: 16px
+            box-shadow: 0 0 0 1.5px #cfdfed
 
         &:deep(.el-input__inner)
             all: unset
@@ -89,8 +95,31 @@
             border-radius: 16px
             outline: none
             transition: all 0.2s
-            background: white
+            background: transparent
 
             &::placeholder
                 color: transparent
+
+        &:deep(.el-input__suffix)
+            position: absolute
+            right: 12px          // 根据你的内边距调整，原本内边距右侧为 1rem，这里可稍小
+            top: 50%
+            transform: translateY(-50%)
+            display: inline-flex
+            align-items: center
+            pointer-events: auto  // 让后缀可点击（如果是图标按钮）
+</style>
+
+<style lang="sass">
+
+    .dfi .el-input__wrapper
+        transition: all 0.2s
+
+    .el-form-item.is-error .dfi .el-input__wrapper
+        border-radius: 16px !important
+        box-shadow: 0 0 0 1.5px #f56c6c !important
+
+    .el-form-item.is-error .dfi .el-input__wrapper:focus-within
+        border-radius: 16px !important
+        box-shadow: 0 0 0 1.5px #6c8eff !important
 </style>
