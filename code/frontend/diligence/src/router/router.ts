@@ -33,6 +33,12 @@ const router = createRouter({
             name: "my-attendance",
             component: () => import(/* webpackPrefetch: true */ "@/views/myAttendance/DgMyAttendance.vue"),
             meta: { requiresAuth: true }
+        },
+        {
+            path: "/application-create",
+            name: "application-create",
+            component: () => import("@/views/application/DgApplicationCreate.vue"),
+            meta: { requiresAuth: true }
         }
     ]
 });
