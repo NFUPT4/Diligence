@@ -17,6 +17,7 @@
  * */
 import { DG_TOKEN_KEY, DG_REMEMBER_KEY } from "@/utils/constant";
 import { useUserStore } from "@/stores/user.store";
+import type { Nullable } from "@/types/common";
 import { computed, ref, type Ref } from "vue";
 import { authApi } from "@/api";
 import { defineStore } from "pinia";
@@ -28,8 +29,6 @@ export const useAuthStore = defineStore("auth", () => {
 
     /* computed */
 
-    // 是否已认证
-    const authenticated = computed(() => token.value.length > 0);
 
     // 是否记住用户（视图）
     const remember = computed({
@@ -40,7 +39,13 @@ export const useAuthStore = defineStore("auth", () => {
     /* state */
 
     // 响应式令牌
-    const token: Ref<string> = ref((remember.value ? localStorage : sessionStorage).getItem(DG_TOKEN_KEY) || "");
+    const token: Ref<Nullable<string>> = ref((remember.value ? localStorage : sessionStorage).getItem(DG_TOKEN_KEY) || null);
+
+    /* computed */
+    // 是否已认证
+    const authenticated = computed(() => {
+        return token.value && token.value.length > 0;
+    });
 
     /* methods */
 
@@ -65,6 +70,8 @@ export const useAuthStore = defineStore("auth", () => {
         (remember.value ? localStorage : sessionStorage).removeItem(DG_TOKEN_KEY);
 
         userStore.reset();
+
+
     };
 
     return {
