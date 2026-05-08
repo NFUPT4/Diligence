@@ -29,6 +29,7 @@
                         prop="empNo"
                         label="工号">
                         <el-input
+                            data-testid="username-input"
                             :placeholder="$t(LOCAL('input-emp'))"
                             v-model="formRawInfo.empNo" />
                     </el-form-item>
@@ -39,6 +40,7 @@
                         label="密码">
                         <el-input
                             type="password"
+                            data-testid="password-input"
                             :placeholder="$t(LOCAL('input-pwd'))"
                             show-password
                             v-model="formRawInfo.password" />
@@ -71,6 +73,7 @@
                     <!-- 登录按钮 -->
                     <el-form-item style="width: 100%">
                         <el-button
+                            data-testid="login-btn"
                             type="primary"
                             @click="handleSubmit(formRef)"
                             round
