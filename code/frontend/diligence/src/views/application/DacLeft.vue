@@ -207,7 +207,7 @@
         UploadProps,
         UploadRequestOptions
     } from "element-plus";
-    import { applicationApi, fileApi } from "@/api";
+    import { applicationApi, otherApi } from "@/api";
     import { reactive, computed, ref } from "vue";
     import { Nullable } from "@/types/common";
     import useAppCreate from "./common";
@@ -323,7 +323,7 @@
             const formData = new FormData();
             formData.append("file", file);
 
-            const response = await fileApi.upload({
+            const response = await otherApi.upload({
                 data: formData,
                 onUploadProgress: progressEvent => {
                     //                const percent = Math.round((progressEvent.loaded * 100) / (progressEvent.total ?? 1));

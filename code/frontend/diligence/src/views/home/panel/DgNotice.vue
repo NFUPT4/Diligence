@@ -51,10 +51,10 @@
      * */
     import DgPanel from "@/components/DgPanel.vue";
     import { useAsyncState } from "@vueuse/core";
-    import { homeApi } from "@/api";
+    import { otherApi } from "@/api";
 
     /* state */
-    const { state: notices } = useAsyncState(homeApi.getNotices, null, { immediate: true });
+    const { state: notices } = useAsyncState(otherApi.getNotices, null, { immediate: true });
 
     /* methods */
     const LOCAL = (key: string, type: string = "template") => `home.notice.${type}.${key}`;

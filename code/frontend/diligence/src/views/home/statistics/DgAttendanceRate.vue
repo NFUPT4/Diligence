@@ -40,12 +40,12 @@
      * @copyright CC BY-NC-SA
      * */
     import DgStateCard from "@/views/home/statistics/DgStateCard.vue";
-    import { attendanceApi } from "@/api";
     import { useAsyncState } from "@vueuse/core";
+    import { statisticApi } from "@/api";
     import { computed } from "vue";
 
     /* state */
-    const { state: attendanceRate } = useAsyncState(attendanceApi.getAttendanceRate, null, { immediate: true });
+    const { state: attendanceRate } = useAsyncState(statisticApi.getAttendanceRate, null, { immediate: true });
 
     /* computed */
 
