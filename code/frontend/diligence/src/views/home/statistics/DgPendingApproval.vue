@@ -43,10 +43,10 @@
      * */
     import DgStateCard from "@/views/home/statistics/DgStateCard.vue";
     import { useAsyncState } from "@vueuse/core";
-    import { homeApi } from "@/api";
+    import { applicationApi } from "@/api";
 
     /* state */
-    const { state: pendingCount } = useAsyncState(homeApi.getPendingApprovalCount, null, { immediate: true });
+    const { state: pendingCount } = useAsyncState(applicationApi.getPendingApprovalCount, null, { immediate: true });
 
     /* methods */
 

@@ -174,9 +174,9 @@
     import { type Nullable, StatusType } from "@/types/common";
     import useLocationStore from "@/stores/location.store";
     import useClockStore from "@/stores/clock.store";
-    import { attendanceApi, clockApi } from "@/api";
     import DgPanel from "@/components/DgPanel.vue";
     import { useAsyncState } from "@vueuse/core";
+    import { clockApi, otherApi } from "@/api";
     import { ElMessage } from "element-plus";
     import { storeToRefs } from "pinia";
     import { haversine } from "@/utils";
@@ -197,7 +197,7 @@
         isLoading: locationLoading,
         execute: locationExecute
     } = useAsyncState(
-        async () => (recentClock.value ? attendanceApi.getLocation(recentClock.value.locationId) : null),
+        async () => (recentClock.value ? otherApi.getLocation(recentClock.value.locationId) : null),
         null,
         { immediate: true }
     );

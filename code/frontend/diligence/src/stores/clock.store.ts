@@ -18,8 +18,8 @@
 import { type Nullable, StatusType, type TodayStatusItem } from "@/types/common";
 import { type ComputedRef, computed } from "vue";
 import { useAsyncState } from "@vueuse/core";
-import { attendanceApi } from "@/api";
 import { defineStore } from 'pinia';
+import { reportApi } from "@/api";
 import { cache } from "@/utils";
 
 
@@ -36,7 +36,7 @@ export const useClockStore = defineStore('clock', () => {
     /* state */
 
     // 今日打卡状态结果
-    const { state: todayStatus, isLoading: todayStatusLoading } = useAsyncState(attendanceApi.getTodayStatus, null, { immediate: true });
+    const { state: todayStatus, isLoading: todayStatusLoading } = useAsyncState(reportApi.getTodayStatus, null, { immediate: true });
 
     /* computed */
 
