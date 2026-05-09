@@ -50,6 +50,8 @@ ehthumbs.db
 Thumbs.db
 
 # 编辑器
+.idea/
+**/.idea/
 .vscode/
 *.swp
 *.swo
