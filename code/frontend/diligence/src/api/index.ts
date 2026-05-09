@@ -15,7 +15,9 @@
  * @desc api封装
  * @copyright CC BY-NC-SA 2026. All rights reserved.
  * */
+import type { AxiosProgressEvent } from "axios";
 import { http } from "@/utils/service";
+import { MyApplicationItem, StatusType, SubmitApplicationData, SubmitApplicationRequest } from "@/types/common";
 import type {
     LoginData,
     LoginResult,
@@ -24,9 +26,13 @@ import type {
     AttendanceRateResult,
     FetchUserInfoResult,
     LocationInfoResult,
-    ClockData
+    ClockData,
+    PersonalReportData,
+    RawPersonalReportResult,
+    PersonalReportResult,
+    PersonalStatisticsData,
+    PersonalStatisticsResult
 } from "@/types/common";
-
 
 // eslint-disable-next-line @typescript-eslint/no-namespace
 export namespace authApi {
@@ -55,10 +61,11 @@ export namespace attendanceApi {
         return {
             status: response.status.map(item => ({
                 ...item,
+                state: item.state as StatusType,
                 startTime: item.startTime ? new Date(item.startTime) : null,
                 endTime: item.endTime ? new Date(item.endTime) : null
             }))
-        };
+        } as TodayStatusResult;
     }
 
     export async function getLocation(data: number): Promise<LocationInfoResult> {
@@ -75,20 +82,43 @@ export namespace attendanceApi {
     }
 }
 
-
 // eslint-disable-next-line @typescript-eslint/no-namespace
 export namespace clockApi {
-
     export async function checkIn(data: ClockData) {
         return await http.post<boolean>("/clock/record", { data });
     }
-
 }
 
+// eslint-disable-next-line @typescript-eslint/no-namespace
+export namespace reportApi {
+    export async function getPersonalReport(data: PersonalReportData): Promise<PersonalReportResult> {
+        const response = await http.get<RawPersonalReportResult>("/report/personal", {
+            params: {
+                startTime: data.startTime.toISOString(),
+                endTime: data.endTime.toISOString()
+            }
+        });
+
+        return {
+            datas: response.datas.map(item => ({
+                ...item,
+                status: item.status.map(state => ({
+                    ...state,
+                    startTime: state.startTime ? new Date(state.startTime) : null,
+                    endTime: state.endTime ? new Date(state.endTime) : null
+                })),
+                clockTime: new Date(item.clockTime)
+            }))
+        } as PersonalReportResult;
+    }
+
+    export async function getPersonalStatistics(data: PersonalStatisticsData): Promise<PersonalStatisticsResult> {
+        return await http.get<PersonalStatisticsResult>("/report/statistics", { data });
+    }
+}
 
 // eslint-disable-next-line @typescript-eslint/no-namespace
 export namespace homeApi {
-
     export async function getPendingApprovalCount() {
         return await http.get<{ count: number }>("/home/pending-approval-count");
     }
@@ -110,5 +140,29 @@ export namespace homeApi {
 
     export async function getMonthlyTrend() {
         return await http.get<{ dates: string[]; rates: number[] }>("/home/monthly-trend");
+    }
+}
+
+
+// eslint-disable-next-line @typescript-eslint/no-namespace
+export namespace applicationApi {
+    export async function submitApplication(data: SubmitApplicationData) {
+        return await http.post<MyApplicationItem>("/application/submit", { data });
+    }
+
+    export async function getMyApplications() {
+        return await http.get<MyApplicationItem[]>("/application/my-applications");
+    }
+
+    export async function cancelApplication(appId: number) {
+        return await http.put(`/application/${appId}/cancel`);
+    }
+}
+
+
+// eslint-disable-next-line @typescript-eslint/no-namespace
+export namespace fileApi {
+    export async function upload(data: { data: FormData; onUploadProgress?: (progressEvent: AxiosProgressEvent) => void }) {
+        return await http.post<string>("/upload", { data: data.data, headers: { "Content-Type": "multipart/form-data" } });
     }
 }

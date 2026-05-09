@@ -1,0 +1,172 @@
+# 打卡地点简版（用于查询）
+LocationInfo:
+  type: object
+  properties:
+    id:
+      type: integer
+    name:
+      type: string
+    address:
+      type: string
+    longitude:
+      type: number
+      format: double
+    latitude:
+      type: number
+      format: double
+    radius:
+      type: integer
+      description: 有效距离(米)
+
+# 打卡地点完整信息（管理用）
+LocationVO:
+  type: object
+  properties:
+    locId:
+      type: integer
+    locName:
+      type: string
+    address:
+      type: string
+    longitude:
+      type: number
+    latitude:
+      type: number
+    radius:
+      type: integer
+    status:
+      type: integer
+      enum: [0,1]
+      description: 0-禁用，1-启用
+
+# 新增/编辑打卡地点请求
+LocationRequest:
+  type: object
+  required:
+    - locName
+    - address
+    - longitude
+    - latitude
+  properties:
+    locName:
+      type: string
+    address:
+      type: string
+    longitude:
+      type: number
+    latitude:
+      type: number
+    radius:
+      type: integer
+
+# 考勤规则VO
+AttendanceRuleVO:
+  type: object
+  properties:
+    ruleId:
+      type: integer
+    ruleName:
+      type: string
+    ruleType:
+      type: integer
+      enum: [0,1]
+      description: 0-固定班次，1-弹性工时
+    morningStart:
+      type: string
+      description: 上班开始时间 HH:mm
+    morningEnd:
+      type: string
+      description: 午休开始时间 HH:mm
+    afternoonStart:
+      type: string
+      description: 午休结束时间 HH:mm
+    afternoonEnd:
+      type: string
+      description: 下班结束时间 HH:mm
+    lateMinutes:
+      type: integer
+      description: 迟到阈值(分钟)
+    earlyMinutes:
+      type: integer
+      description: 早退阈值(分钟)
+    workHoursPerDay:
+      type: number
+      description: 弹性工时每日工作时长(小时)
+    status:
+      type: integer
+      enum: [0,1]
+
+# 新增/编辑考勤规则请求
+AttendanceRuleRequest:
+  type: object
+  required:
+    - ruleName
+    - ruleType
+  properties:
+    ruleName:
+      type: string
+    ruleType:
+      type: integer
+    morningStart:
+      type: string
+    morningEnd:
+      type: string
+    afternoonStart:
+      type: string
+    afternoonEnd:
+      type: string
+    lateMinutes:
+      type: integer
+    earlyMinutes:
+      type: integer
+    workHoursPerDay:
+      type: number
+
+# 考勤组VO
+AttendanceGroupVO:
+  type: object
+  properties:
+    groupId:
+      type: integer
+    groupName:
+      type: string
+    deptId:
+      type: integer
+    deptName:
+      type: string
+    ruleId:
+      type: integer
+    ruleName:
+      type: string
+    locationIds:
+      type: array
+      items:
+        type: integer
+    locationNames:
+      type: array
+      items:
+        type: string
+    employeeCount:
+      type: integer
+    status:
+      type: integer
+      enum: [0,1]
+
+# 新增/编辑考勤组请求
+AttendanceGroupRequest:
+  type: object
+  required:
+    - groupName
+    - ruleId
+    - locationIds
+  properties:
+    groupName:
+      type: string
+    ruleId:
+      type: integer
+    deptId:
+      type: integer
+    locationIds:
+      type: array
+      items:
+        type: integer

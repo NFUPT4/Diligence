@@ -1,0 +1,408 @@
+<!--
+  - Copyright (c) 2026 NFUPT4. All rights reserved.
+  - This source code is licensed under the CC BY-NC-SA
+  - (Creative Commons Attribution-NonCommercial-NoDerivatives) License.
+  - This software is protected by copyright law. Reproduction, distribution, or use for commercial
+  - purposes is prohibited without the organization's permission. If you have any questions or require
+  - permission, please contact NFUPT4 https://gitee.com/nfupt4.
+  -->
+
+<template>
+    <dg-page-frame
+        :title="$t(LOCAL('title'))"
+        class="dg-personal-attendance dpa">
+        <template #breadcrumb>
+            <el-breadcrumb-item to="/my-attendance">
+                {{ $t("common.link.my-attendance") }}
+            </el-breadcrumb-item>
+        </template>
+
+        <template #left>
+            <!-- 日历 -->
+            <dg-calendar
+                :title="$t(LOCAL('calendar'))"
+                v-model="currentDate"
+                :cell-class="getCellClass"
+                class="dpa-calendar">
+                <template #cell="{ data }">
+                    {{ data?.day }}
+                </template>
+
+                <template #footer>
+                    <div class="dpa-footer">
+                        <span class="dpa-footer-desc">{{ $t(LOCAL("complete")) }}</span>
+
+                        <div class="dpa-footer-bar" />
+
+                        <span class="dpa-footer-desc">{{ $t(LOCAL("absent")) }}</span>
+                    </div>
+                </template>
+            </dg-calendar>
+
+            <!-- 明细 -->
+            <dg-panel class="dpa-detail">
+                <template #title>
+                    <h3 class="dpa-detail-title"><i class="fas fa-list-ul" />{{ $t(LOCAL("clock-details")) }}</h3>
+                </template>
+
+                <template #badge>
+                    <i18n-t
+                        style="font-size: 0.7rem"
+                        :keypath="LOCAL('recent-time')"
+                        tag="span">
+                        <template #time> 30 </template>
+                    </i18n-t>
+                </template>
+
+                <div
+                    class="dpa-detail-record"
+                    ref="recordRef">
+                    <div class="dpa-detail-record-header">
+                        <span class="dpa-detail-record-cell">{{ $t(LOCAL("date")) }}</span>
+
+                        <span class="dpa-detail-record-cell">{{ $t(LOCAL("detail")) }}</span>
+
+                        <span class="dpa-detail-record-cell">{{ $t(LOCAL("clock-rate")) }}</span>
+                    </div>
+
+                    <div
+                        class="dpa-detail-record-row"
+                        v-for="(item, index) in attendances?.datas || []"
+                        :key="index">
+                        <div class="dpa-detail-record-cell">{{ item.date }}</div>
+
+                        <div class="dpa-detail-record-cell">
+                            <div class="dpa-detail-record-detail">
+                                <span
+                                    class="dpa-detail-record-detail-item"
+                                    v-for="(state, index) in item.status"
+                                    :class="{ [stateKey(state.state)]: true }"
+                                    :key="index"
+                                    >{{ state.name }} | {{ state.startTime.toLocaleTimeString() }} -
+                                    {{ state.endTime?.toLocaleTimeString() || "--" }}</span
+                                >
+                            </div>
+                        </div>
+
+                        <div class="dpa-detail-record-cell">{{ calcuClockRate(item) }}</div>
+                    </div>
+                </div>
+            </dg-panel>
+        </template>
+
+        <template #right>
+            <!-- 打卡 -->
+            <dg-reviews />
+        </template>
+    </dg-page-frame>
+</template>
+
+<script lang="ts" setup>
+    /**
+     * @file DgMyAttendance.vue
+     * @author edocsitahw
+     * @version 1.1
+     * @date 2026/04/28 22:42
+     * @desc 我的考勤页面
+     * @copyright CC BY-NC-SA
+     * @todo: js动态调整打卡明细详情宽度
+     * @todo: 增加骨架屏
+     * @todo: 在日历脚注添加未来色图例说明
+     * @todo: 智能打卡完成样式修正
+     * @todo: 待考勤申请实现后在右侧添加考勤申请卡片
+     * @todo: 添加移动端底部导航栏
+     * */
+    import DgReviews from "@/views/home/panel/DgReviews.vue";
+    import DgCalendar from "@/components/DgCalendar.vue";
+    import DgPanel from "@/components/DgPanel.vue";
+
+    import { Nullable, PersonalReportInfo, StatusType } from "@/types/common";
+    import { computed, ref, reactive, watch } from "vue";
+    import useClockStore from "@/stores/clock.store";
+    //    import useSizeStore from "@/stores/size.store";
+    import { useAsyncState } from "@vueuse/core";
+    //    import { storeToRefs } from "pinia";
+    import { reportApi } from "@/api";
+    import DgPageFrame from "@/components/DgPageFrame.vue";
+
+    interface DgCalendarModel {
+        year: number;
+        month: number;
+        day: number;
+        date: Date;
+    }
+
+    /* state */
+    const clockStore = useClockStore();
+
+    const recordRef = ref<Nullable<HTMLDivElement>>(null);
+
+    let currentDate: DgCalendarModel = reactive(
+        (() => {
+            const now = new Date();
+
+            return {
+                year: now.getFullYear(),
+                month: now.getMonth(),
+                day: now.getDate(),
+                date: now
+            };
+        })()
+    );
+
+    const { state: attendances, execute: attendancesExecute } = useAsyncState(
+        async () => {
+            // 该天月首
+            const firstDay = new Date(currentDate.year, currentDate.month, 1);
+            // 该天月末
+            const lastDay = new Date(currentDate.year, currentDate.month + 1, 0);
+
+            return reportApi.getPersonalReport({
+                startTime: firstDay,
+                endTime: lastDay
+            });
+        },
+        null,
+        { immediate: true }
+    );
+
+    /* computed */
+
+    const attendanceMap = computed(() => {
+        const map = new Map<string, PersonalReportInfo>();
+
+        if (attendances.value) attendances.value.datas.forEach(item => map.set(dateKey(item.date), item));
+
+        return map;
+    });
+
+    /* methods */
+
+    const LOCAL = (key: string, type: string = "template") => `my-attendance.${type}.${key}`;
+
+    function dateKey(date: Date): string;
+    function dateKey(date: string): string;
+    function dateKey(date: Date | string): string {
+        if (typeof date === "string") date = new Date(date);
+
+        return date.toLocaleDateString();
+    }
+
+    const handleCellClick = (data: DgCalendarModel) => {
+        const info = attendanceMap.value.get(dateKey(data.date));
+
+        if (info) {
+        }
+    };
+
+    const getCellClass = (idx: number, data: { data: DgCalendarModel & { inWeek: number } } | {}) => {
+        const result = [];
+
+        if ("data" in data) {
+            const info = attendanceMap.value.get(dateKey(data.data.date));
+
+            if (info) {
+                const statis = clockStore.statisticalDaily(info.status);
+
+                if (statis.total === 0) result.push("dpa-main-content-left-cell-empty");
+                else if (statis.past === 0) result.push("dpa-main-content-left-cell-future");
+                else result.push(`dpa-main-content-left-cell-${Math.round((statis.complete / statis.past) * 100)}`);
+            }
+
+            const now = new Date();
+
+            if (
+                data.data.year === now.getFullYear() &&
+                data.data.month === now.getMonth() + 1 &&
+                data.data.day === now.getDate()
+            )
+                result.push("today");
+        } else result.push("other-month");
+
+        return result;
+    };
+
+    const calcuClockRate = (info: PersonalReportInfo) => {
+        const statis = clockStore.statisticalDaily(info.status);
+
+        if (statis.total === 0 || statis.past === 0) return "--";
+
+        return `${Math.round((statis.complete / statis.total) * 100)}%`;
+    };
+
+    // 获取状态对应的样式键
+    const stateKey = (state: StatusType): "absent" | "special" | "current" | "future" | "normal" | "unknown" => {
+        switch (state) {
+            case StatusType.ABSENT:
+                return "absent";
+            case StatusType.LATE:
+            case StatusType.VACATION:
+                return "special";
+            case StatusType.CURRENT:
+                return "current";
+            case StatusType.FUTURE:
+                return "future";
+            case StatusType.NORMAL:
+                return "normal";
+            default:
+                return "unknown";
+        }
+    };
+
+    /* watch */
+    let lastDate: Nullable<Date> = currentDate.date;
+    watch(
+        currentDate,
+        newVal => {
+            if (!newVal) return;
+
+            if (lastDate) {
+                if (newVal.date.getMonth() !== lastDate.getMonth()) attendancesExecute();
+
+                if (newVal.date !== lastDate) handleCellClick(newVal);
+            } else attendancesExecute();
+
+            lastDate = newVal.date;
+        },
+        { deep: true }
+    );
+</script>
+
+<style lang="sass" scoped>
+    @use "@/style/global" as *
+    @use "sass:math" as math
+
+    .dpa
+
+        &:deep(.dpf-container-body-left)
+            display: flex
+            flex-direction: column
+            gap: 28px
+
+        &-calendar
+
+            :deep(.other-month)
+                background-color: transparent
+
+            @for $i from 0 through 100
+                $percent: math.div($i, 100)
+
+                :deep(.dpa-main-content-left-cell-#{$i})
+                    background-color: rgba(255 * (1 - $percent), 255 * $percent, 0, 0.1)
+
+                :deep(.dpa-main-content-left-cell-future)
+                    background-color: rgba(112, 112, 112, 0.15)
+
+            :deep(.today)
+                border: 2px solid #749aed
+
+            &-dot
+                font-size: 0.6rem
+                margin-top: 2px
+
+        &-footer
+            width: 100%
+            display: flex
+            justify-content: center
+            align-items: center
+            margin-top: 24px
+            gap: 12px
+
+            &-desc
+                font-size: 0.8rem
+                color: #5b6e8c
+
+            &-bar
+                width: 25%
+                height: 10px
+                background: linear-gradient(to right, rgba(0, 255, 0, 0.1), rgba(255, 0, 0, 0.1))
+
+        &-detail
+            box-sizing: border-box
+            background: white
+            border-radius: 32px
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.02)
+            border: 1px solid #ecfdf5
+            overflow: hidden
+            transition: all 0.2s
+
+            &-record
+                padding: 0 20px
+
+                &-header, &-row
+                    display: grid
+                    //grid-template-columns: auto 1fr auto   /* 初始占位，JS会动态覆盖 */
+                    grid-template-columns: minmax(80px, auto) minmax(0, 1fr) minmax(60px, auto)
+                    gap: 12px
+                    align-items: center
+
+                &-header
+                    padding-bottom: 12px
+                    border-bottom: 1px solid #f0f2f5
+                    font-weight: 600
+                    color: #5b6e8c
+                    font-size: 0.85rem
+
+                $cellClass: #{&-cell}
+
+                &-row
+                    padding: 12px 0
+                    border-bottom: 1px solid #f0f2f5
+
+                    & #{remove-all-spaces($cellClass)}
+                        &:first-child
+                            white-space: nowrap
+
+                        &:last-child
+                            text-align: right
+                            font-family: monospace
+                            font-weight: 500
+
+                &-detail
+                    display: flex
+                    flex-wrap: nowrap
+                    gap: 8px
+                    align-items: center
+                    overflow-x: auto
+                    scrollbar-width: thin
+                    padding-bottom: 4px
+                    scroll-behavior: smooth
+
+                    &::-webkit-scrollbar
+                        width: 6px
+
+                    &::-webkit-scrollbar-track
+                        background: #f1f1f1
+                        border-radius: 3px
+
+                    &::-webkit-scrollbar-thumb
+                        background: #c1c1c1
+                        border-radius: 3px
+
+                    &-item
+                        background-color: #eef2ff
+                        padding: 4px 12px
+                        border-radius: 24px
+                        white-space: nowrap
+                        font-size: 0.75rem
+                        font-weight: 500
+                        color: #1e40af
+                        border: 1px solid #cbd5e1
+                        flex-shrink: 0
+
+                        @mixin bg-color-opacity($color, $opacity)
+                            background-color: color-mix(in srgb, var(#{$color}) #{$opacity}, transparent)
+
+                        &.absent
+                            +bg-color-opacity(--clock-status-absent, 20%)
+                        &.special
+                            +bg-color-opacity(--clock-status-special, 20%)
+                        &.current
+                            +bg-color-opacity(--clock-status-current, 20%)
+                        &.future
+                            +bg-color-opacity(--clock-status-future, 20%)
+                        &.normal
+                            +bg-color-opacity(--primary-color, 20%)
+                        &.unknown
+                            +bg-color-opacity(--clock-status-unknown, 20%)
+</style>

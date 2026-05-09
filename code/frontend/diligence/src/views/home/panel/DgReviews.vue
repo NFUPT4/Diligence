@@ -28,15 +28,25 @@
         <template #default>
             <!-- 无打卡信息 -->
             <div
-                v-if="checkInStat && (checkInStat.total === 0 || checkInStat.miss + checkInStat.complete === checkInStat.total)"
+                v-if="
+                    checkInStat &&
+                    (checkInStat.total === 0 || // 没有打卡
+                        checkInStat.past === checkInStat.total) // 全部打卡完成
+                "
                 class="dhr-main-noclock">
                 {{ $t(LOCAL(checkInStat.total ? "finish" : "no-task")) }}
             </div>
 
             <!-- 加载中 -->
-            <div class="dhr-main-loading" v-else-if="todayStatusLoading || !recentClock || !distance || !location"> <i class="fas fa-spinner fa-pulse" /> {{ $t(LOCAL("loading-data")) }} </div>
+            <div
+                class="dhr-main-loading"
+                v-else-if="todayStatusLoading || !recentClock || !distance || !location">
+                <i class="fas fa-spinner fa-pulse" /> {{ $t(LOCAL("loading-data")) }}
+            </div>
 
-            <main v-else class="dhr-main">
+            <main
+                v-else
+                class="dhr-main">
                 <!-- 实时信息 -->
                 <div class="dhr-main-realtime">
                     <!-- 时间 -->
@@ -69,9 +79,7 @@
                         </template>
 
                         <template v-else-if="!position || errorMsgKey">
-                            <i class="fas fa-exclamation-triangle" />{{
-                                $t(LOCAL(errorMsgKey || "location-failed"))
-                            }}
+                            <i class="fas fa-exclamation-triangle" />{{ $t(LOCAL(errorMsgKey || "location-failed")) }}
                         </template>
 
                         <template v-else>
@@ -123,7 +131,7 @@
                         :keypath="LOCAL(distanceValid ? 'clock-in' : 'clock-disabled')"
                         tag="span">
                         <template #name>
-                            {{ recentClock?.name || "" }}
+                            {{ recentClock.name }}
                         </template>
                     </i18n-t>
                 </button>
@@ -141,14 +149,10 @@
                             <i
                                 class="dhr-main-status-item-dot"
                                 :class="{
-                                    [task.state
-                                        ? 'sucess'
-                                        : (task.endTime && task.endTime < now)
-                                          ? 'miss'
-                                          : 'wait']: true
+                                    [stateKey(task.state)]: true
                                 }" />
 
-                            {{ task.name || formatClockTime(task) }}
+                            {{ task.name }}
                         </div>
                     </div>
                 </div>
@@ -167,11 +171,11 @@
      * @copyright CC BY-NC-SA
      * */
     import { ref, computed, watch, onMounted, onUnmounted } from "vue";
-    import type { Nullable, TodayStatusItem } from "@/types/common";
+    import { type Nullable, StatusType } from "@/types/common";
     import useLocationStore from "@/stores/location.store";
-    import DgPanel from "@/views/home/panel/DgPanel.vue";
     import useClockStore from "@/stores/clock.store";
     import { attendanceApi, clockApi } from "@/api";
+    import DgPanel from "@/components/DgPanel.vue";
     import { useAsyncState } from "@vueuse/core";
     import { ElMessage } from "element-plus";
     import { storeToRefs } from "pinia";
@@ -179,8 +183,6 @@
     import { useI18n } from "vue-i18n";
 
     /* state */
-
-    const LOCAL = (key: string, type: string = "template") => `home.reviews.${type}.${key}`;
 
     const { t } = useI18n();
     const now = ref<Date>(new Date());
@@ -245,6 +247,8 @@
 
     /* methods */
 
+    const LOCAL = (key: string, type: string = "template") => `home.reviews.${type}.${key}`;
+
     // 更新时间
     const updateTime = () => {
         now.value = new Date();
@@ -277,11 +281,23 @@
         seconds: date.getSeconds().toString().padStart(2, "0")
     });
 
-    // 格式化打卡时间
-    const formatClockTime = (clockInfo: TodayStatusItem) => {
-        const time = processTime((clockInfo.startTime || clockInfo.endTime)!);
-
-        return `${time.hours}:${time.minutes}`;
+    // 获取状态对应的样式键
+    const stateKey = (state: StatusType): "absent" | "special" | "current" | "future" | "normal" | "unknown" => {
+        switch (state) {
+            case StatusType.ABSENT:
+                return "absent";
+            case StatusType.LATE:
+            case StatusType.VACATION:
+                return "special";
+            case StatusType.CURRENT:
+                return "current";
+            case StatusType.FUTURE:
+                return "future";
+            case StatusType.NORMAL:
+                return "normal";
+            default:
+                return "unknown";
+        }
     };
 
     /* watch */
@@ -447,12 +463,18 @@
                         display: inline-block
                         margin-right: 6px
 
-                        &.sucess
+                        &.normal
                             background: var(--primary-color)
-                        &.wait
-                            background: var(--clock-status-wait)
-                        &.miss
-                            background: var(--clock-status-miss)
+                        &.future
+                            background: var(--clock-status-future)
+                        &.absent
+                            background: var(--clock-status-absent)
+                        &.special
+                            background: var(--clock-status-special)
+                        &.current
+                            background: var(--clock-status-current)
+                        &.unknown
+                            background: var(--clock-status-unknown)
 
             &-noclock, &-loading
                 background: var(--clock-bg)

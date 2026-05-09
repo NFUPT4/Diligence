@@ -16,15 +16,24 @@
  * @copyrigh-t CC BY-NC-SA 2026. All rights reserved.
  * */
 
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-nocheck
-
+import { genRandomDatePairs, randomChoice, randomEnumByWeightMap, randomTodayTime, timeOffset } from "@/utils";
 import { MockServerBase, route as mockRoute } from "@/mock/common";
+import {
+    type HttpResponse,
+    MyApplicationItem,
+    type PersonalReportData,
+    type PersonalReportResult,
+    StatusType,
+    SubmitApplicationData
+} from "@/types/common";
 import type {
     AttendanceRateResult,
     FetchUserInfoResult,
+    PersonalReportInfo,
+    RawTodayStatusItem,
     LocationInfoResult,
     TodayStatusResult,
+    TodayStatusItem,
     LocationInfo,
     HttpRequest,
     LoginResult,
@@ -33,7 +42,6 @@ import type {
     Nullable,
     UserInfo
 } from "@/types/common";
-import { genRandomDatePairs } from "@/utils";
 
 type AxiosRequest<T = unknown> = HttpRequest<{
     data: T;
@@ -43,6 +51,8 @@ interface DbUserInfo extends UserInfo {
     passwordHash: string;
     salt: string;
 }
+
+type RouteReturn<T> = T | HttpResponse<null>;
 
 /**
  * @summary api接口前缀
@@ -73,6 +83,42 @@ function route(...args: Parameters<typeof mockRoute>): ReturnType<typeof mockRou
     return mockRoute(...args);
 }
 
+const STATE_WEIGHT_MAP: Partial<Record<StatusType, number>> = {
+    [StatusType.NORMAL]: 70,
+    [StatusType.LATE]: 15,
+    [StatusType.ABSENT]: 5,
+    [StatusType.VACATION]: 10
+};
+
+enum AppType {
+    LEAVE,
+    OVERTIME,
+    FIELD_WORK,
+    MAKEUP
+}
+
+enum LeaveType {
+    ANNUAL,
+    SICK,
+    PERSONAL
+}
+
+enum CompensationType {
+    MONEY,
+    TIME_OFF
+}
+
+enum MakeupPeriod {
+    MORNING,
+    AFTERNOON
+}
+
+enum ApplicationStatus {
+    PENDING, // 待审批
+    APPROVED, // 已通过
+    REJECTED, // 已驳回
+    CANCELLED // 已撤销
+}
 
 /**
  * @class MockServer
@@ -83,11 +129,11 @@ function route(...args: Parameters<typeof mockRoute>): ReturnType<typeof mockRou
 class MockServer extends MockServerBase {
     private userList: DbUserInfo[] = [];
 
-    private readonly datePairs: ReturnType<typeof genRandomDatePairs> = [];
+    private monthlyData: Map<string, PersonalReportInfo> = new Map();
+    private userApplications: Map<number, MyApplicationItem[]> = new Map();
     private readonly locations: LocationInfo[] = [];
 
-    private readonly startDate = new Date(Date.now());
-    private readonly endDate = new Date(Date.now());
+    private readonly now = new Date();
 
     constructor() {
         super();
@@ -102,17 +148,28 @@ class MockServer extends MockServerBase {
             deptName: "t"
         });
 
-        this.startDate.setHours(6,30);
-        this.endDate.setHours(23, 59);
+        this.initMonthlyData(this.now.getFullYear(), this.now.getMonth() + 1);
 
-        this.datePairs = genRandomDatePairs(this.startDate, this.endDate, Math.floor(Math.random() * 4) + 1);
-        this.locations = Array.from({ length: this.datePairs.length }).map((_, i) => ({
+        this.locations = Array.from({ length: 10 }).map((_, i) => ({
             id: i + 1,
             longitude: Math.random() * 180,
             latitude: Math.random() * 90,
             radius: Math.random() * 900 + 100,
-            name: `位置${i + 1}`,
+            address: `地址${i + 1}`,
+            name: `位置${i + 1}`
         }));
+
+        for (const user of this.userList) {
+            const userId = user.employeeId;
+            const userApps: any[] = [];
+            const recordCount = Math.floor(Math.random() * 8) + 3; // 3-10条
+            for (let i = 0; i < recordCount; i++) {
+                userApps.push(this.generateRandomApplication(userId, i));
+            }
+            // 按创建时间倒序排列
+            userApps.sort((a, b) => new Date(b.createTime).getTime() - new Date(a.createTime).getTime());
+            this.userApplications.set(userId, userApps);
+        }
     }
 
     /**
@@ -123,8 +180,9 @@ class MockServer extends MockServerBase {
      *
      * @returns {HttpRequest<null> | LoginResult} 登录成功返回token，失败返回错误信息。
      * */
+    // @ts-ignore
     @route("/auth/login", "POST")
-    login(request: AxiosRequest<LoginData>): HttpRequest<null> | LoginResult {
+    login(request: AxiosRequest<LoginData>): RouteReturn<LoginResult> {
         const { empNo, passwordHash } = request.body.data;
 
         const uid = this.userList.findIndex(ui => ui.empNo === empNo);
@@ -148,8 +206,9 @@ class MockServer extends MockServerBase {
         return { code: 401, msg: "用户名或密码错误", data: null };
     }
 
+    // @ts-ignore
     @route("/user/info", "POST")
-    fetchUserInfo(request: AxiosRequest<null>): HttpRequest<null> | FetchUserInfoResult {
+    fetchUserInfo(request: AxiosRequest<null>): RouteReturn<FetchUserInfoResult> {
         const info = MockServer.parseToken(request);
 
         if (!info) return { code: 401, msg: "请先登录", data: null };
@@ -167,26 +226,29 @@ class MockServer extends MockServerBase {
      *
      * @param {AxiosRequest<null>} request 请求参数（实际无需参数）
      *
-     * @returns {HttpRequest<null> | TodayStatusResult} 打卡状态结果或错误信息
+     * @returns {HttpResponse<null> | TodayStatusResult} 打卡状态结果或错误信息
      * */
+    // @ts-ignore
     @route("/clock/today-status", "POST")
-    getTodayStatus(request: AxiosRequest<null>): HttpRequest<null> | TodayStatusResult {
+    getTodayStatus(request: AxiosRequest<null>): RouteReturn<TodayStatusResult> {
         const info = MockServer.parseToken(request);
-
         if (!info) return { code: 401, msg: "请先登录", data: null };
 
-        return {
-            status: this.datePairs.map(pair => ({
-                locationId: Math.floor(Math.random() * this.locations.length) + 1,
-                state: false, // randomBoolean(),
-                startTime: pair.start.toISOString(),
-                endTime: pair.end.toISOString()
-            }))
-        };
+        const now = new Date();
+
+        const year = now.getFullYear();
+        const month = now.getUTCMonth() + 1;
+        const day = now.getUTCDate();
+
+        const todayKey = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const todayData = this.monthlyData.get(todayKey);
+
+        return { status: todayData?.status.map(item => this.computeTodayStatusItem(item, now)) || [] };
     }
 
+    // @ts-ignore
     @route("/clock/location", "POST")
-    getLocation(request: AxiosRequest<number>): HttpRequest<null> | LocationInfoResult {
+    getLocation(request: AxiosRequest<number>): RouteReturn<LocationInfoResult> {
         const info = MockServer.parseToken(request);
 
         if (!info) return { code: 401, msg: "请先登录", data: null };
@@ -196,8 +258,9 @@ class MockServer extends MockServerBase {
         return location || { code: 404, msg: "位置不存在", data: null };
     }
 
+    // @ts-ignore
     @route("/clock/record", "POST")
-    checkIn(request: AxiosRequest<ClockData>): HttpRequest<null> | HttpRequest<boolean> {
+    checkIn(request: AxiosRequest<ClockData>): RouteReturn<boolean> {
         const info = MockServer.parseToken(request);
 
         return info ? true : { code: 401, msg: "请先登录", data: null };
@@ -209,10 +272,11 @@ class MockServer extends MockServerBase {
      *
      * @param {AxiosRequest<null>} request 请求参数（实际无需参数）
      *
-     * @returns {HttpRequest<null> | { personalRate: number; deptAvgRate: number }} 考勤率结果或错误信息
+     * @returns {HttpResponse<null> | { personalRate: number; deptAvgRate: number }} 考勤率结果或错误信息
      * */
+    // @ts-ignore
     @route("/home/attendance-rate", "GET")
-    getAttendanceRate(request: AxiosRequest<null>): HttpRequest<null> | AttendanceRateResult {
+    getAttendanceRate(request: AxiosRequest<null>): RouteReturn<AttendanceRateResult> {
         const info = MockServer.parseToken(request);
 
         if (!info) return { code: 401, msg: "请先登录", data: null };
@@ -223,16 +287,49 @@ class MockServer extends MockServerBase {
         };
     }
 
+    // @ts-ignore
+    @route("/report/personal", "GET")
+    getPersonalReport(request: AxiosRequest<null>): RouteReturn<PersonalReportResult> {
+        const data = request.query as unknown as PersonalReportData;
+        if (!data) return { code: 400, msg: "参数错误", data: null };
+
+        const info = MockServer.parseToken(request);
+        if (!info) return { code: 401, msg: "请先登录", data: null };
+
+        // 解析查询区间
+        const { startTime, endTime } = data;
+        const startDate = new Date(startTime);
+        const endDate = new Date(endTime);
+
+        // 收集区间内的数据
+        const result: PersonalReportInfo[] = [];
+
+        for (const [dateKey, dayData] of this.monthlyData.entries()) {
+            const currentDate = new Date(dateKey);
+            if (currentDate >= startDate && currentDate <= endDate) {
+                if (this.isFutureDate(currentDate)) dayData.status = dayData.status.map(this.makeFutureStatus);
+
+                result.push(dayData);
+            }
+        }
+
+        // 按日期排序
+        result.sort((a, b) => a.date.localeCompare(b.date));
+
+        return { datas: result };
+    }
+
     /**
      * @summary 获取待审批申请数量
      * @desc 先检查token，然后随机生成待审批申请数量。
      *
      * @param {AxiosRequest<null>} request 请求参数（实际无需参数）
      *
-     * @returns {HttpRequest<null> | { count: number }} 待审批申请数量结果或错误信息
+     * @returns {HttpResponse<null> | { count: number }} 待审批申请数量结果或错误信息
      * */
+    // @ts-ignore
     @route("/home/pending-approval-count", "GET")
-    getPendingApprovalCount(request: AxiosRequest<null>): HttpRequest<null> | { count: number } {
+    getPendingApprovalCount(request: AxiosRequest<null>): RouteReturn<{ count: number }> {
         const info = MockServer.parseToken(request);
 
         if (!info) return { code: 401, msg: "请先登录", data: null };
@@ -240,15 +337,76 @@ class MockServer extends MockServerBase {
         return { count: Math.floor(Math.random() * 5) };
     }
 
+    // @ts-ignore
+    @route("/application/submit", "POST")
+    submitApplication(request: AxiosRequest<SubmitApplicationData>): RouteReturn<any> {
+        const userId = this.getCurrentUserId(request);
+        if (!userId) return { code: 401, msg: "请先登录", data: null };
+
+        const { data } = request.body;
+        const newApp = {
+            appId: Date.now() + Math.floor(Math.random() * 10000),
+            ...data,
+            status: 0, // 待审批
+            createTime: new Date().toISOString()
+        };
+
+        const userApps = this.getUserApplications(userId);
+        userApps.unshift(newApp); // 最新的在前
+
+        return { code: 200, msg: "提交成功", data: newApp };
+    }
+
+    // @ts-ignore
+    @route("/upload", "POST")
+    upload(request: AxiosRequest<FormData>): RouteReturn<string> {
+        const info = MockServer.parseToken(request);
+
+        if (!info) return { code: 401, msg: "请先登录", data: null };
+
+        const { data: file } = request.body;
+
+        return "/file-url";
+    }
+
+    // @ts-ignore
+    @route("/application/my-applications", "GET")
+    getMyApplications(request: AxiosRequest<null>): RouteReturn<MyApplicationItem[]> {
+        const userId = this.getCurrentUserId(request);
+        if (!userId) return { code: 401, msg: "请先登录", data: null };
+
+        const userApps = this.getUserApplications(userId);
+        // 可选：按创建时间倒序排列
+        return userApps.sort((a, b) => new Date(b.createTime).getTime() - new Date(a.createTime).getTime());
+    }
+
+    // @ts-ignore
+    @route("/application/:appId/cancel", "PUT")
+    cancelApplication(request: AxiosRequest<null>): RouteReturn<any> {
+        const userId = this.getCurrentUserId(request);
+        if (!userId) return { code: 401, msg: "请先登录", data: null };
+
+        const appId = parseInt(request.params.appId);
+        const userApps = this.getUserApplications(userId);
+        const appIndex = userApps.findIndex(a => a.appId === appId);
+
+        if (appIndex !== -1 && userApps[appIndex].status === 0) {
+            userApps[appIndex].status = 3; // 已撤销
+            return { code: 200, msg: "撤销成功", data: null };
+        }
+        return { code: 400, msg: "无法撤销", data: null };
+    }
+
+    // @ts-ignore
     @route("/application/pending-list", "GET")
-    getPendingApprovalList(request: AxiosRequest<null>):
-        | HttpRequest<null>
-        | Array<{
-              appId: number;
-              applicantName: string;
-              appType: number;
-              createTime: string;
-          }> {
+    getPendingApprovalList(request: AxiosRequest<null>): RouteReturn<
+        Array<{
+            appId: number;
+            applicantName: string;
+            appType: number;
+            createTime: string;
+        }>
+    > {
         const info = MockServer.parseToken(request);
 
         if (!info) return { code: 401, msg: "请先登录", data: null };
@@ -259,16 +417,15 @@ class MockServer extends MockServerBase {
 
         return Array.from({ length: count }, (_, i) => ({
             appId: i + 1,
-            applicantName: names[Math.floor(Math.random() * names.length)],
+            applicantName: names[Math.floor(Math.random() * names.length)]!,
             appType: Math.floor(Math.random() * 4),
             createTime: new Date(Date.now() - Math.random() * 86400000).toISOString()
         }));
     }
 
+    // @ts-ignore
     @route("/home/notices", "GET")
-    getNotices(
-        request: AxiosRequest<null>
-    ): HttpRequest<null> | Array<{ id: number; title: string; publishTime: string }> {
+    getNotices(request: AxiosRequest<null>): RouteReturn<Array<{ id: number; title: string; publishTime: string }>> {
         const info = MockServer.parseToken(request);
 
         if (!info) return { code: 401, msg: "请先登录", data: null };
@@ -280,8 +437,9 @@ class MockServer extends MockServerBase {
         ];
     }
 
+    // @ts-ignore
     @route("/home/monthly-trend", "GET")
-    getMonthlyTrend(request: AxiosRequest<null>): HttpRequest<null> | { dates: string[]; rates: number[] } {
+    getMonthlyTrend(request: AxiosRequest<null>): RouteReturn<{ dates: string[]; rates: number[] }> {
         const info = MockServer.parseToken(request);
 
         if (!info) return { code: 401, msg: "请先登录", data: null };
@@ -315,6 +473,156 @@ class MockServer extends MockServerBase {
         return null;
     }
 
+    /**
+     * 生成一天内的所有打卡时段
+     * @param date 目标日期
+     * @returns 该日的打卡时段列表
+     */
+    private generateDayStatus(date: Date): TodayStatusItem[] {
+        const dayOfWeek = date.getDay();
+        if (dayOfWeek === 0 || dayOfWeek === 6) return [];
+
+        const dayStart = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), 0, 0, 0));
+        const dayEnd = new Date(
+            Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), 23, 59, 59, 999)
+        );
+
+        const segmentCount = Math.floor(Math.random() * 4) + 1; // 1-4个时段
+        const timePairs = genRandomDatePairs(dayStart, dayEnd, segmentCount);
+
+        return timePairs.map((pair, i) => {
+            const state = randomEnumByWeightMap(StatusType, STATE_WEIGHT_MAP);
+
+            // 构建符合 TodayStatusItem 的对象（根据需要可能是 Start/End/All 类型）
+            return {
+                locationId: Math.floor(Math.random() * this.locations.length),
+                name: `打卡${i + 1}`,
+                state: state,
+                startTime: pair.start,
+                endTime: pair.end
+            };
+        });
+    }
+
+    /**
+     * 初始化整月打卡数据
+     * @param year 年份
+     * @param month 月份（1-12）
+     */
+    private initMonthlyData(year: number, month: number): void {
+        const firstDay = new Date(year, month - 1, 1);
+        const lastDay = new Date(year, month, 0);
+
+        for (let d = firstDay; d <= lastDay; d.setDate(d.getDate() + 1)) {
+            const currentDate = new Date(d);
+            const dateKey = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, "0")}-${String(currentDate.getDate()).padStart(2, "0")}`;
+            const dayStatus = this.generateDayStatus(currentDate);
+
+            const clockTime =
+                dayStatus.length > 0 ? dayStatus[0]!.startTime : new Date(currentDate.setHours(0, 0, 0, 0));
+
+            this.monthlyData.set(dateKey, {
+                date: dateKey,
+                clockTime: clockTime,
+                status: dayStatus
+            });
+        }
+    }
+
+    /**
+     * 判断是否为未来日期（不包含今天）
+     */
+    private isFutureDate(date: Date): boolean {
+        const today = new Date();
+        today.setUTCHours(0, 0, 0, 0);
+        return date.getTime() > today.getTime();
+    }
+
+    /**
+     * 根据当前时间动态计算时段的状态
+     * @param item 原始时段（state 为 NORMAL/LATE/ABSENT/VACATION）
+     * @param now 当前时间
+     * @returns 更新 state 后的时段
+     */
+    private computeTodayStatusItem(item: TodayStatusItem, now: Date): TodayStatusItem {
+        const start = item.startTime as Date;
+        const end = item.endTime as Date;
+
+        if (now >= start && now <= end) return { ...item, state: StatusType.CURRENT };
+        else if (now < start) return { ...item, state: StatusType.FUTURE };
+
+        return item;
+    }
+
+    /**
+     * 将时段状态设为 FUTURE（用于未来日期）
+     */
+    private makeFutureStatus(item: TodayStatusItem): TodayStatusItem {
+        return { ...item, state: StatusType.FUTURE };
+    }
+
+    private getCurrentUserId(request: AxiosRequest<any>): number | null {
+        const info = MockServer.parseToken(request);
+        return info?.uid ?? null;
+    }
+
+    // 辅助方法：获取当前用户的申请列表（懒创建）
+    private getUserApplications(userId: number): any[] {
+        if (!this.userApplications.has(userId))
+            this.userApplications.set(userId, []);
+
+        return this.userApplications.get(userId)!;
+    }
+
+    private generateRandomApplication(userId: number, index: number): any {
+        const appTypes = [AppType.LEAVE, AppType.OVERTIME, AppType.FIELD_WORK, AppType.MAKEUP];
+        const appType = randomChoice(appTypes)!;
+        const now = new Date();
+        const startTime = randomTodayTime();
+        let endTime = timeOffset(startTime, 2 * 60 * 60 * 1000); // 默认2小时
+        let extraFields: any = {};
+
+        switch (appType) {
+            case AppType.LEAVE:
+                extraFields.leaveType = randomEnumByWeightMap(LeaveType, {
+                    [LeaveType.ANNUAL]: 5,
+                    [LeaveType.SICK]: 3,
+                    [LeaveType.PERSONAL]: 2
+                });
+                endTime = timeOffset(startTime, 24 * 60 * 60 * 1000 * randomChoice([1, 2, 3])!); // 1-3天
+                break;
+            case AppType.OVERTIME:
+                extraFields.compensation = randomChoice([CompensationType.MONEY, CompensationType.TIME_OFF]);
+                break;
+            case AppType.FIELD_WORK:
+                extraFields.fieldworkLocation = `客户现场${Math.floor(Math.random() * 10) + 1}`;
+                break;
+            case AppType.MAKEUP:
+                extraFields.makeupDate = new Date(startTime).toISOString().slice(0, 10);
+                extraFields.makeupPeriod = randomChoice([MakeupPeriod.MORNING, MakeupPeriod.AFTERNOON]);
+                // 补卡申请的开始和结束时间通常相同（某个时间点）
+                endTime = startTime;
+                break;
+        }
+
+        const statusWeights = [0.5, 0.3, 0.15, 0.05];
+        const status = randomEnumByWeightMap(
+            ApplicationStatus,
+            statusWeights.reduce((acc, w, i) => ({ ...acc, [i]: w }), {})
+        );
+
+        return {
+            appId: userId * 10000 + index,
+            appType,
+            startTime: startTime.toISOString(),
+            endTime: endTime.toISOString(),
+            reason: `这是第${index}条${["请假", "加班", "外勤", "补卡"][appType - 1]}申请，请审批。`,
+            attachmentUrl: Math.random() > 0.7 ? "/uploads/demo.pdf" : "",
+            status,
+            createTime: timeOffset(startTime, -randomChoice([1, 2, 3, 4, 5])! * 24 * 60 * 60 * 1000).toISOString(),
+            ...extraFields
+        };
+    }
 }
 
 export default MockServer.export();
