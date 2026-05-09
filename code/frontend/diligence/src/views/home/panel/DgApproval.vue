@@ -79,10 +79,10 @@
      * */
     import DgPanel from "@/components/DgPanel.vue";
     import { useAsyncState } from "@vueuse/core";
-    import { homeApi } from "@/api";
+    import { applicationApi } from "@/api";
 
     /* state */
-    const { state: approvalList } = useAsyncState(homeApi.getPendingApprovalList, null, { immediate: true });
+    const { state: approvalList } = useAsyncState(applicationApi.getPendingApprovalList, null, { immediate: true });
 
     /* methods */
 
