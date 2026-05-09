@@ -48,7 +48,7 @@
     import { LineChart } from "echarts/charts";
     import * as echarts from "echarts/core";
     import { ref, onUnmounted } from "vue";
-    import { homeApi } from "@/api";
+    import { statisticApi } from "@/api";
 
     echarts.use([
         LegacyGridContainLabel,
@@ -66,7 +66,7 @@
     const chartRef = ref<HTMLElement>();
     let resizeHandler: () => void;
 
-    homeApi.getMonthlyTrend().then(res => {
+    statisticApi.getMonthlyTrend().then(res => {
         if (chartRef.value) {
             const chart = echarts.init(chartRef.value, null, {
                 width: chartRef.value.clientWidth + "px",

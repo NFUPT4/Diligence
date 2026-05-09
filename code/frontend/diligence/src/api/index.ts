@@ -15,24 +15,23 @@
  * @desc api封装
  * @copyright CC BY-NC-SA 2026. All rights reserved.
  * */
+import { type MyApplicationItem, StatusType, type SubmitApplicationData } from "@/types/common";
 import type { AxiosProgressEvent } from "axios";
 import { http } from "@/utils/service";
-import { MyApplicationItem, StatusType, SubmitApplicationData, SubmitApplicationRequest } from "@/types/common";
 import type {
-    LoginData,
-    LoginResult,
-    TodayStatusResult,
+    RawPersonalReportResult,
     RawTodayStatusResult,
+    PersonalReportResult,
     AttendanceRateResult,
     FetchUserInfoResult,
     LocationInfoResult,
-    ClockData,
     PersonalReportData,
-    RawPersonalReportResult,
-    PersonalReportResult,
-    PersonalStatisticsData,
-    PersonalStatisticsResult
+    TodayStatusResult,
+    LoginResult,
+    ClockData,
+    LoginData
 } from "@/types/common";
+
 
 // eslint-disable-next-line @typescript-eslint/no-namespace
 export namespace authApi {
@@ -48,15 +47,16 @@ export namespace userApi {
     }
 }
 
+
 // eslint-disable-next-line @typescript-eslint/no-namespace
-export namespace attendanceApi {
+export namespace reportApi {
     /**
      * @summary 获取用户今日打卡状态
      *
      * @returns {HttpRequest<null> | TodayStatusResult} 打卡状态结果或错误信息
      * */
     export async function getTodayStatus(): Promise<TodayStatusResult> {
-        const response = await http.post<RawTodayStatusResult>("/clock/today-status");
+        const response = await http.post<RawTodayStatusResult>("/report/user/today-attendance-status");
 
         return {
             status: response.status.map(item => ({
@@ -68,31 +68,8 @@ export namespace attendanceApi {
         } as TodayStatusResult;
     }
 
-    export async function getLocation(data: number): Promise<LocationInfoResult> {
-        return await http.post<LocationInfoResult>("/clock/location", { data });
-    }
-
-    /**
-     * @summary 获取用户的本月考勤率
-     *
-     * @returns {HttpRequest<null> | AttendanceRateResult} 考勤率结果或错误信息
-     * */
-    export async function getAttendanceRate(): Promise<AttendanceRateResult> {
-        return await http.get<AttendanceRateResult>("/home/attendance-rate");
-    }
-}
-
-// eslint-disable-next-line @typescript-eslint/no-namespace
-export namespace clockApi {
-    export async function checkIn(data: ClockData) {
-        return await http.post<boolean>("/clock/record", { data });
-    }
-}
-
-// eslint-disable-next-line @typescript-eslint/no-namespace
-export namespace reportApi {
     export async function getPersonalReport(data: PersonalReportData): Promise<PersonalReportResult> {
-        const response = await http.get<RawPersonalReportResult>("/report/personal", {
+        const response = await http.get<RawPersonalReportResult>("/report/user/monthly-attendance-detail", {
             params: {
                 startTime: data.startTime.toISOString(),
                 endTime: data.endTime.toISOString()
@@ -112,15 +89,49 @@ export namespace reportApi {
         } as PersonalReportResult;
     }
 
-    export async function getPersonalStatistics(data: PersonalStatisticsData): Promise<PersonalStatisticsResult> {
-        return await http.get<PersonalStatisticsResult>("/report/statistics", { data });
-    }
 }
 
 // eslint-disable-next-line @typescript-eslint/no-namespace
-export namespace homeApi {
+export namespace statisticApi {
+    /**
+     * @summary 获取用户的本月考勤率
+     *
+     * @returns {HttpRequest<null> | AttendanceRateResult} 考勤率结果或错误信息
+     * */
+    export async function getAttendanceRate(): Promise<AttendanceRateResult> {
+        return await http.get<AttendanceRateResult>("/statistic/user/attendance-rate");
+    }
+
+    export async function getMonthlyTrend() {
+        return await http.get<{ dates: string[]; rates: number[] }>("/statistic/company/monthly-trend");
+    }
+
+}
+
+// eslint-disable-next-line @typescript-eslint/no-namespace
+export namespace clockApi {
+    export async function checkIn(data: ClockData) {
+        return await http.post<boolean>("/clock/record", { data });
+    }
+}
+
+
+// eslint-disable-next-line @typescript-eslint/no-namespace
+export namespace applicationApi {
     export async function getPendingApprovalCount() {
-        return await http.get<{ count: number }>("/home/pending-approval-count");
+        return await http.get<{ count: number }>("/application/pending-approval-count");
+    }
+
+    export async function submitApplication(data: SubmitApplicationData) {
+        return await http.post<MyApplicationItem>("/application/submit", { data });
+    }
+
+    export async function getMyApplications() {
+        return await http.get<MyApplicationItem[]>("/application/my-applications");
+    }
+
+    export async function cancelApplication(appId: number) {
+        return await http.put(`/application/${appId}/cancel`);
     }
 
     export async function getPendingApprovalList() {
@@ -134,35 +145,21 @@ export namespace homeApi {
         >("/application/pending-list");
     }
 
-    export async function getNotices() {
-        return await http.get<Array<{ id: number; title: string; publishTime: string }>>("/home/notices");
-    }
-
-    export async function getMonthlyTrend() {
-        return await http.get<{ dates: string[]; rates: number[] }>("/home/monthly-trend");
-    }
 }
 
 
 // eslint-disable-next-line @typescript-eslint/no-namespace
-export namespace applicationApi {
-    export async function submitApplication(data: SubmitApplicationData) {
-        return await http.post<MyApplicationItem>("/application/submit", { data });
-    }
-
-    export async function getMyApplications() {
-        return await http.get<MyApplicationItem[]>("/application/my-applications");
-    }
-
-    export async function cancelApplication(appId: number) {
-        return await http.put(`/application/${appId}/cancel`);
-    }
-}
-
-
-// eslint-disable-next-line @typescript-eslint/no-namespace
-export namespace fileApi {
+export namespace otherApi {
     export async function upload(data: { data: FormData; onUploadProgress?: (progressEvent: AxiosProgressEvent) => void }) {
         return await http.post<string>("/upload", { data: data.data, headers: { "Content-Type": "multipart/form-data" } });
     }
+
+    export async function getLocation(data: number): Promise<LocationInfoResult> {
+        return await http.post<LocationInfoResult>("/location", { data });
+    }
+
+    export async function getNotices() {
+        return await http.get<Array<{ id: number; title: string; publishTime: string }>>("/notices");
+    }
+
 }

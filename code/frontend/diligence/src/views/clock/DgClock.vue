@@ -167,8 +167,8 @@
     import type { Nullable, TodayStatusItem } from "@/types/common";
     import useClockStore from "@/stores/clock.store";
     import useCoordStore from "@/stores/coord.store";
-    import { attendanceApi, clockApi } from "@/api";
     import { useAsyncState } from "@vueuse/core";
+    import { otherApi, clockApi } from "@/api";
     import { ElMessage } from "element-plus";
     import { storeToRefs } from "pinia";
     import { haversine } from "@/utils";
@@ -224,7 +224,7 @@
         isLoading: locationLoading,
         execute: locationExecute
     } = useAsyncState(
-        async () => (recentClock.value ? attendanceApi.getLocation(recentClock.value.locationId) : null),
+        async () => (recentClock.value ? otherApi.getLocation(recentClock.value.locationId) : null),
         null,
         { immediate: true }
     );
