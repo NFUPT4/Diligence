@@ -202,7 +202,6 @@
 
         // 表单验证
         formElem.validate(async (valid: boolean) => {
-            console.log(`validate: ${valid}`);
             if (valid)
                 await authStore
                     .login({
