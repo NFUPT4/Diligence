@@ -34,12 +34,12 @@ export type RouteFunction<This, Args extends any[] = any[], R = any> = { __route
     ...args: Args
 ) => MockOptions<HttpResponse<R> | ((this: This, ...args: Args) => HttpResponse<R>)>);
 
-function httpResponse<T>(data: T, code: number = 200, message: string = "ok") {
-    return { data, code, message };
+function httpResponse<T>(data: T, code: number = 200, msg: string = "ok") {
+    return { data, code, msg };
 }
 
 function isHttpResponse<T>(obj: any): obj is HttpResponse<T extends { data: infer R } ? R : any> {
-    return typeof obj === "object" && obj !== null && "code" in obj && "message" in obj && "data" in obj;
+    return typeof obj === "object" && obj !== null && "code" in obj && "msg" in obj && "data" in obj;
 }
 
 function unifiedResponse<This, Args extends any[], R = any>(fn: (this: This, ...args: Args) => R) {
