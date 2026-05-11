@@ -25,7 +25,6 @@
                     @change="handleFormChange"
                     label-position="left"
                     @submit.prevent="handleSubmit">
-
                     <!-- 工号 -->
                     <el-form-item prop="empNo">
                         <dg-float-input
@@ -127,12 +126,12 @@
      * */
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-expect-error
-    import { ref, reactive, computed, onMounted, nextTick } from "vue";
     import { ElMessage, type FormInstance } from "element-plus";
     import { useQRCode } from "@vueuse/integrations/useQRCode";
     import DgFloatInput from "@/components/DgFloatInput.vue";
     import type { Nullable, Optional } from "@/types/common";
     import useAuthStore from "@/stores/auth.store";
+    import { ref, reactive, computed } from "vue";
     import { useAsyncState } from "@vueuse/core";
     import type { Ref, Reactive } from "vue";
     import router from "@/router/router";
@@ -203,6 +202,7 @@
 
         // 表单验证
         formElem.validate(async (valid: boolean) => {
+            console.log(`validate: ${valid}`);
             if (valid)
                 await authStore
                     .login({
