@@ -54,7 +54,7 @@ service.interceptors.response.use(
 
         if (result.code === 200) return result.data;
 
-        return Promise.reject(new Error(result.message || "Error"));
+        return Promise.reject(new Error(result.msg || "Error"));
     },
     error => {
         if (error.response?.status === 401) {
