@@ -61,6 +61,8 @@ export interface UserInfo {
     deptName: string;
 }
 
+// ==================== 认证相关 ====================
+
 /** @interface LoginData
  *
  * @summary 登录请求参数接口
@@ -85,86 +87,83 @@ export interface LoginResult {
     userInfo: UserInfo;
 }
 
-export enum StatusType {
-    /** 正常 */
-    NORMAL,
-    /** 迟到 */
-    LATE,
-    /** 缺卡 */
-    ABSENT,
-    /** 请假 */
-    VACATION,
-    /** 当前 */
-    CURRENT,
-    /** 将来 */
-    FUTURE
-}
+// ==================== 用户相关 ====================
 
-export interface TodayStatusItemBase {
+
+/** @interface FetchUserInfoResult
+ *
+ * @summary 获取用户信息响应参数接口
+ *
+ * @see UserInfo
+ * */
+export type FetchUserInfoResult = UserInfo;
+
+// ==================== 报表相关 ====================
+
+
+/** @interface TodayAttendanceStatusItemBase
+ *
+ * @summary 今日打卡状态列表项接口
+ *
+ * @property {number} locationId 考勤地点ID
+ * @property {string} name 考勤地点名称
+ * */
+export interface TodayAttendanceStatusItemBase {
     locationId: number;
     name: string;
 }
 
-interface RawTodayStatusItemStart extends TodayStatusItemBase {
+/** @interface RawTodayAttendanceStatusItem
+ *
+ * @summary 从服务器获取的未经js类型处理的今日打卡状态列表项接口
+ *
+ * @property {number} locationId 考勤地点ID
+ * @property {string} name 考勤地点名称
+ * @property {number} state 考勤状态
+ * @property {string} startTime 开始时间
+ * @property {string} endTime 结束时间
+ * */
+export interface RawTodayAttendanceStatusItem extends TodayAttendanceStatusItemBase {
     state: number;
     startTime: string;
-    endTime: Nullable<string>;
-}
-
-interface RawTodayStatusItemEnd extends TodayStatusItemBase {
-    state: number;
-    startTime: Nullable<string>;
     endTime: string;
 }
 
-interface RawTodayStatusItemAll extends RawTodayStatusItemStart {
-    state: number;
-    startTime: string;
-    endTime: string;
-}
 
-export interface RawTodayStatusItem extends RawTodayStatusItemStart, RawTodayStatusItemEnd, RawTodayStatusItemAll {}
-
-interface TodayStatusItemStart extends TodayStatusItemBase {
-    state: StatusType;
-    startTime: Date;
-    endTime: Nullable<Date>;
-}
-
-interface TodayStatusItemEnd extends TodayStatusItemBase {
-    state: StatusType;
-    startTime: Nullable<Date>;
-    endTime: Date;
-}
-
-interface TodayStatusItemAll extends TodayStatusItemStart {
+/** @interface TodayAttendanceStatusItem
+ *
+ * @summary 经过js类型处理的今日打卡状态列表项接口
+ *
+ * @property {number} locationId 考勤地点ID
+ * @property {string} name 考勤地点名称
+ * @property {StatusType} state 考勤状态
+ * @property {Date} startTime 开始时间
+ * @property {Date} endTime 结束时间
+ * */
+export interface TodayAttendanceStatusItem extends TodayAttendanceStatusItemBase {
     state: StatusType;
     startTime: Date;
     endTime: Date;
 }
 
-export interface TodayStatusItem extends TodayStatusItemStart, TodayStatusItemEnd, TodayStatusItemAll {
-
-}
-
-/** @interface RawTodayStatusResult
+/** @interface RawTodayAttendanceStatusResult
  *
  * @summary 未经处理的今日状态响应参数接口
  *
- * @property {RawTodayStatusItem[]} status 今日状态列表
+ * @property {RawTodayAttendanceStatusItem[]} status 今日状态列表
  * */
-export interface RawTodayStatusResult {
-    status: RawTodayStatusItem[];
+export interface RawTodayAttendanceStatusResult {
+    status: RawTodayAttendanceStatusItem[];
 }
 
-/** @interface TodayStatusResult
+/** @interface TodayAttendanceStatusResult
  *
  * @summary 经过js格式处理的今日状态响应参数接口
  *
- * @property {TodayStatusItem[]} status 今日状态列表
+ * @property {TodayAttendanceStatusItem[]} status 今日状态列表
  * */
-export interface TodayStatusResult {
-    status: TodayStatusItem[];
+export interface TodayAttendanceStatusResult {
+    status: TodayAttendanceStatusItem[];
 }
 
 /** @interface AttendanceRateResult
@@ -179,7 +178,12 @@ export interface AttendanceRateResult {
     deptAvgRate: number;
 }
 
-export type FetchUserInfoResult = UserInfo;
+// ====================  ====================
+
+// ====================  ====================
+
+// ====================  ====================
+
 
 export interface LocationInfo {
     id: number;
@@ -209,13 +213,13 @@ export interface PersonalReportData {
 interface RawPersonalReportInfo {
     date: string;
     clockTime: string;
-    status: RawTodayStatusItem[];
+    status: RawTodayAttendanceStatusItem[];
 }
 
 interface PersonalReportInfo {
     date: string;
     clockTime: Date;
-    status: TodayStatusItem[]
+    status: TodayAttendanceStatusItem[]
 }
 
 export interface RawPersonalReportResult {
