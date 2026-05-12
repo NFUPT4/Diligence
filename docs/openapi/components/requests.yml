@@ -1,0 +1,24 @@
+Request:
+    type: object
+    required: [ data ]
+    properties:
+        data:
+            type: object
+
+
+LoginRequest:
+    allOf:
+        -   $ref: '#/Request'
+        -   type: object
+            required: [ empNo, passwordHash ]
+            properties:
+                data:
+                    type: object
+                    required: [ empNo, passwordHash ]
+                    properties:
+                        empNo:
+                            type: string
+                            example: EXP20260001
+                        passwordHash:
+                            type: string
+                            example: c4318372f98f4c46ed3a32c16ee4d7a76c832886d887631c0294b3314f34edf1

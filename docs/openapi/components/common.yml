@@ -1,0 +1,35 @@
+UserInfo:
+    type: object
+    properties:
+        employeeId:
+            type: integer
+        empNo:
+            type: string
+        name:
+            type: string
+        role:
+            type: integer
+        deptId:
+            type: integer
+        deptName:
+            type: string
+
+TodayAttendanceStatusItem:
+    type: object
+    properties:
+        locationId:
+            type: integer
+        name:
+            type: string
+        state:
+            type: integer
+            enum: [0, 1, 2, 3, 4, 5]
+            description: "状态：0-正常，1-迟到，2-缺卡，3-请假，4-当前时段，5-未来时段"
+        startTime:
+            type: string
+            format: date-time
+            nullable: true
+        endTime:
+            type: string
+            format: date-time
+            nullable: true

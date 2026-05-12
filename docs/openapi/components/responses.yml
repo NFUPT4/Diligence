@@ -1,0 +1,91 @@
+Response:
+    type: object
+    required: [ code, msg, data ]
+    properties:
+        code:
+            type: integer
+            example: 200
+        msg:
+            type: string
+            example: "success"
+        data:
+            type: object
+
+
+UsernameOrPasswordErrorResponse:
+    type: object
+    properties:
+        code:
+            type: integer
+            example: 401
+        msg:
+            type: string
+            example: "用户名或密码错误"
+
+
+UnauthorizedResponse:
+    type: object
+    required: [ code, msg ]
+    properties:
+        code:
+            type: integer
+            example: 401
+        msg:
+            type: string
+            example: "请先登录"
+
+
+UserNotFoundResponse:
+    type: object
+    required: [ code, msg ]
+    properties:
+        code:
+            type: integer
+            example: 404
+        msg:
+            type: string
+            example: "用户不存在"
+
+
+LoginResponse:
+    allOf:
+        -   $ref: '#/Response'
+        -   type: object
+            properties:
+                data:
+                    type: object
+                    required: [ token, userInfo ]
+                    properties:
+                        token:
+                            type: string
+                            description: JWT访问令牌
+                        userInfo:
+                            $ref: './common.yml#/UserInfo'
+
+
+FetchUserInfoResponse:
+    allOf:
+        -   $ref: '#/Response'
+        -   type: object
+            properties:
+                data:
+                    type: object
+                    required: [ userInfo ]
+                    properties:
+                        userInfo:
+                            $ref: './common.yml#/UserInfo'
+
+
+TodayAttendanceStatusResponse:
+    allOf:
+        -   $ref: '#/Response'
+        -   type: object
+            properties:
+                data:
+                    type: object
+                    required: [ status ]
+                    properties:
+                        status:
+                            type: array
+                            items:
+                                $ref: './common.yml#/TodayAttendanceStatusItem'
