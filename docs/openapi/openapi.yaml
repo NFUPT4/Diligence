@@ -1,1215 +1,136 @@
 openapi: 3.0.3
 info:
-  title: "勤致-员工考勤管理系统 API"
-  description: "基于前后端分离架构的考勤管理RESTful API，支持GPS打卡、申请审批、报表导出、员工管理、规则配置、组织架构等功能。"
-  version: 2.0.0
-  contact:
-    name: 项目组
+    title: "勤致-员工考勤管理系统 API"
+    description: "基于前后端分离架构的考勤管理RESTful API，支持GPS打卡、申请审批、报表导出、员工管理、规则配置、组织架构等功能。"
+    version: 2.0.0
+    contact:
+        name: 项目组
+
 servers:
-  - url: http://localhost:8080/api/v1
-    description: 本地开发服务器
-  - url: https://your-domain.com/api/v1
-    description: 生产环境服务器
+    -   url: http://localhost:8080/api/v1
+        description: 本地开发服务器
+    -   url: https://your-domain.com/api/v1
+        description: 生产环境服务器
 
 tags:
-  - name: 认证授权
-    description: 登录、用户信息
-  - name: 打卡管理
-    description: 打卡、打卡状态、打卡地点
-  - name: 考勤申请
-    description: 提交申请、我的申请、撤销申请
-  - name: 审批管理
-    description: 待审批列表、审批操作
-  - name: 报表数据
-    description: 个人报表、部门报表、统计分析、导出
-  - name: 首页专用
-    description: 首页统计、待审批数量、公告、趋势
-  - name: 员工账号管理
-    description: 员工增删改查、状态管理、重置密码
-  - name: 考勤规则配置
-    description: 打卡地点、考勤规则、考勤组管理
-  - name: 组织架构维护
-    description: 部门树、岗位管理
-  - name: 文件上传
-    description: 附件上传
+    -   name: Auth
+        description: 认证相关
+    -   name: User
+        description: 用户相关
+    -   name: Report
+        description: 报表相关
 
 components:
-  securitySchemes:
-    BearerAuth:
-      type: http
-      scheme: bearer
-      bearerFormat: JWT
-      description: "登录成功后返回的JWT Token，请在请求头中携带 `Authorization: Bearer <token>`"
+    securitySchemes:
+        BearerAuth:
+            type: http
+            scheme: bearer
+            bearerFormat: JWT
+            description: "登录成功后返回的JWT Token，请在请求头中携带 `Authorization: Bearer <token>`"
 
-  schemas:
-    Response:
-      $ref: './components/schemas/common.yaml#/Response'
-    PageParams:
-      $ref: './components/schemas/common.yaml#/PageParams'
-    PageResult:
-      $ref: './components/schemas/common.yaml#/PageResult'
-    UserInfo:
-      $ref: './components/schemas/user.yaml#/UserInfo'
-    LoginRequest:
-      $ref: './components/schemas/user.yaml#/LoginRequest'
-    LoginResponse:
-      $ref: './components/schemas/user.yaml#/LoginResponse'
-    LocationInfo:
-      $ref: './components/schemas/attendance.yaml#/LocationInfo'
-    LocationVO:
-      $ref: './components/schemas/attendance.yaml#/LocationVO'
-    LocationRequest:
-      $ref: './components/schemas/attendance.yaml#/LocationRequest'
-    AttendanceRuleVO:
-      $ref: './components/schemas/attendance.yaml#/AttendanceRuleVO'
-    AttendanceRuleRequest:
-      $ref: './components/schemas/attendance.yaml#/AttendanceRuleRequest'
-    AttendanceGroupVO:
-      $ref: './components/schemas/attendance.yaml#/AttendanceGroupVO'
-    AttendanceGroupRequest:
-      $ref: './components/schemas/attendance.yaml#/AttendanceGroupRequest'
-    AppType:
-      $ref: './components/schemas/application.yaml#/AppType'
-    AppStatus:
-      $ref: './components/schemas/application.yaml#/AppStatus'
-    ApplicationSubmitRequest:
-      $ref: './components/schemas/application.yaml#/ApplicationSubmitRequest'
-    ApplicationVO:
-      $ref: './components/schemas/application.yaml#/ApplicationVO'
-    ApprovalRequest:
-      $ref: './components/schemas/application.yaml#/ApprovalRequest'
-    EmployeeVO:
-      $ref: './components/schemas/employee.yaml#/EmployeeVO'
-    EmployeeCreateRequest:
-      $ref: './components/schemas/employee.yaml#/EmployeeCreateRequest'
-    EmployeeUpdateRequest:
-      $ref: './components/schemas/employee.yaml#/EmployeeUpdateRequest'
-    DepartmentNode:
-      $ref: './components/schemas/organization.yaml#/DepartmentNode'
-    DepartmentRequest:
-      $ref: './components/schemas/organization.yaml#/DepartmentRequest'
-    PositionVO:
-      $ref: './components/schemas/organization.yaml#/PositionVO'
-    PositionRequest:
-      $ref: './components/schemas/organization.yaml#/PositionRequest'
-    EmployeeReportRow:
-      $ref: './components/schemas/report.yaml#/EmployeeReportRow'
-    ExportRequest:
-      $ref: './components/schemas/report.yaml#/ExportRequest'
+    schemas:
+
+        # 错误响应
+
+        UnauthorizedResponse:
+            description: 未登录或Token失效
+            content:
+                application/json:
+                    schema:
+                        $ref: './components/responses.yml#/UnauthorizedResponse'
+            
+        UserNotFoundResponse:
+            description: 用户不存在
+            content:
+                application/json:
+                    schema:
+                        $ref: './components/responses.yml#/UserNotFoundResponse'
+
+        UsernameOrPasswordErrorResponse:
+            description: 用户名或密码错误
+            content:
+                application/json:
+                    schema:
+                        $ref: './components/responses.yml#/UsernameOrPasswordErrorResponse'
+
+        # 请求
+
+        LoginRequest:
+            $ref: './components/requests.yml#/LoginRequest'
+
+        # 响应
+
+        LoginResponse:
+            $ref: './components/responses.yml#/LoginResponse'
+
+        FetchUserInfoResponse:
+            $ref: './components/responses.yml#/FetchUserInfoResponse'
+
+        TodayAttendanceStatusResponse:
+            $ref: './components/responses.yml#/TodayAttendanceStatusResponse'
 
 paths:
-  # ==================== 认证授权 ====================
-  /auth/login:
-    post:
-      tags:
-        - 认证授权
-      summary: 用户登录
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - data
-              properties:
-                data:
-                  $ref: '#/components/schemas/LoginRequest'
-      responses:
-        '200':
-          description: 登录成功
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Response'
-                  - type: object
-                    properties:
-                      data:
-                        $ref: '#/components/schemas/LoginResponse'
 
-  /user/info:
-    post:
-      tags:
-        - 认证授权
-      summary: 获取当前用户信息
-      security:
-        - BearerAuth: []
-      responses:
-        '200':
-          description: 成功
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Response'
-                  - type: object
-                    properties:
-                      data:
-                        $ref: '#/components/schemas/UserInfo'
+    # ==================== 认证相关 ====================
 
-  # ==================== 打卡管理 ====================
-  /clock/record:
-    post:
-      tags:
-        - 打卡管理
-      summary: 执行打卡
-      security:
-        - BearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - data
-              properties:
-                data:
-                  type: object
-                  properties:
-                    longitude:
-                      type: number
-                    latitude:
-                      type: number
-                    locationId:
-                      type: integer
-                    time:
-                      type: string
-                      format: date-time
-      responses:
-        '200':
-          description: 打卡成功
+    /auth/login:
+        post:
+            tags: [ Auth ]
+            summary: 用户登录
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/LoginRequest'
+            responses:
+                '200':
+                    description: 登录成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/LoginResponse'
 
-  /clock/today-status:
-    post:
-      tags:
-        - 打卡管理
-      summary: 获取今日打卡状态
-      security:
-        - BearerAuth: []
-      responses:
-        '200':
-          description: 成功
+                '401':
+                    $ref: '#/components/schemas/UsernameOrPasswordErrorResponse'
 
-  /clock/location:
-    post:
-      tags:
-        - 打卡管理
-      summary: 获取打卡地点详情
-      security:
-        - BearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - data
-              properties:
-                data:
-                  type: integer
-      responses:
-        '200':
-          description: 成功
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Response'
-                  - type: object
-                    properties:
-                      data:
-                        $ref: '#/components/schemas/LocationInfo'
+    # ==================== 用户相关 ====================
 
-  # ==================== 考勤申请 ====================
-  /application/submit:
-    post:
-      tags:
-        - 考勤申请
-      summary: 提交考勤申请
-      security:
-        - BearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - data
-              properties:
-                data:
-                  $ref: '#/components/schemas/ApplicationSubmitRequest'
-      responses:
-        '200':
-          description: 提交成功
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Response'
-                  - type: object
-                    properties:
-                      data:
-                        $ref: '#/components/schemas/ApplicationVO'
+    /user/info:
+        post:
+            tags: [ User ]
+            summary: 获取当前用户信息
+            security:
+                -   BearerAuth: [ ]
+            responses:
+                '200':
+                    description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/FetchUserInfoResponse'
 
-  /application/my-applications:
-    get:
-      tags:
-        - 考勤申请
-      summary: 查询我的申请记录（分页）
-      security:
-        - BearerAuth: []
-      parameters:
-        - name: pageNum
-          in: query
-          schema:
-            type: integer
-            default: 1
-        - name: pageSize
-          in: query
-          schema:
-            type: integer
-            default: 10
-        - name: status
-          in: query
-          schema:
-            $ref: '#/components/schemas/AppStatus'
-          description: 筛选状态
-      responses:
-        '200':
-          description: 成功
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Response'
-                  - type: object
-                    properties:
-                      data:
-                        $ref: '#/components/schemas/PageResult'
+                '401':
+                    $ref: '#/components/schemas/UnauthorizedResponse'
 
-  /application/{appId}/cancel:
-    put:
-      tags:
-        - 考勤申请
-      summary: 撤销申请（仅待审批状态可撤销）
-      security:
-        - BearerAuth: []
-      parameters:
-        - name: appId
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: 撤销成功
+                '404':
+                    $ref: '#/components/schemas/UserNotFoundResponse'
 
-  # ==================== 审批管理 ====================
-  /application/pending-list:
-    get:
-      tags:
-        - 审批管理
-      summary: 获取待审批申请列表（分页，支持筛选）
-      security:
-        - BearerAuth: []
-      parameters:
-        - name: pageNum
-          in: query
-          schema:
-            type: integer
-        - name: pageSize
-          in: query
-          schema:
-            type: integer
-        - name: appType
-          in: query
-          schema:
-            $ref: '#/components/schemas/AppType'
-        - name: applicantName
-          in: query
-          schema:
-            type: string
-      responses:
-        '200':
-          description: 成功
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Response'
-                  - type: object
-                    properties:
-                      data:
-                        $ref: '#/components/schemas/PageResult'
+    # ==================== 报表相关 ====================
 
-  /application/{appId}/approve:
-    put:
-      tags:
-        - 审批管理
-      summary: 审批申请（通过/驳回）
-      security:
-        - BearerAuth: []
-      parameters:
-        - name: appId
-          in: path
-          required: true
-          schema:
-            type: integer
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - data
-              properties:
-                data:
-                  $ref: '#/components/schemas/ApprovalRequest'
-      responses:
-        '200':
-          description: 操作成功
+    /report/today-attendance-status:
+        post:
+            tags: [ Report ]
+            summary: 获取当日考勤状态
+            security:
+                -   BearerAuth: [ ]
+            responses:
+                200:
+                    description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/TodayAttendanceStatusResponse'
 
-  # ==================== 报表数据 ====================
-  /report/personal:
-    get:
-      tags:
-        - 报表数据
-      summary: 个人考勤日报详情（按月）
-      security:
-        - BearerAuth: []
-      parameters:
-        - name: startTime
-          in: query
-          required: true
-          schema:
-            type: string
-            format: date-time
-        - name: endTime
-          in: query
-          required: true
-          schema:
-            type: string
-            format: date-time
-      responses:
-        '200':
-          description: 成功
-
-  /report/department:
-    get:
-      tags:
-        - 报表数据
-      summary: 部门/公司考勤报表（主管/管理员）
-      security:
-        - BearerAuth: []
-      parameters:
-        - name: deptId
-          in: query
-          schema:
-            type: integer
-          description: 部门ID，为空则全公司（管理员）
-        - name: startDate
-          in: query
-          required: true
-          schema:
-            type: string
-            format: date
-        - name: endDate
-          in: query
-          required: true
-          schema:
-            type: string
-            format: date
-        - name: employeeName
-          in: query
-          schema:
-            type: string
-        - name: pageNum
-          in: query
-          schema:
-            type: integer
-            default: 1
-        - name: pageSize
-          in: query
-          schema:
-            type: integer
-            default: 10
-      responses:
-        '200':
-          description: 成功
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Response'
-                  - type: object
-                    properties:
-                      data:
-                        allOf:
-                          - $ref: '#/components/schemas/PageResult'
-                          - type: object
-                            properties:
-                              list:
-                                type: array
-                                items:
-                                  $ref: '#/components/schemas/EmployeeReportRow'
-
-  /report/export:
-    post:
-      tags:
-        - 报表数据
-      summary: 导出考勤数据Excel
-      security:
-        - BearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - data
-              properties:
-                data:
-                  $ref: '#/components/schemas/ExportRequest'
-      responses:
-        '200':
-          description: 导出成功，返回文件流
-          content:
-            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
-              schema:
-                type: string
-                format: binary
-
-  # ==================== 首页专用 ====================
-  /home/attendance-rate:
-    get:
-      tags:
-        - 首页专用
-      summary: 获取本月考勤率（个人/部门平均）
-      security:
-        - BearerAuth: []
-      responses:
-        '200':
-          description: 成功
-
-  /home/pending-approval-count:
-    get:
-      tags:
-        - 首页专用
-      summary: 获取待审批申请数量
-      security:
-        - BearerAuth: []
-      responses:
-        '200':
-          description: 成功
-
-  /home/notices:
-    get:
-      tags:
-        - 首页专用
-      summary: 获取公告列表
-      security:
-        - BearerAuth: []
-      responses:
-        '200':
-          description: 成功
-
-  /home/monthly-trend:
-    get:
-      tags:
-        - 首页专用
-      summary: 获取月度考勤率趋势
-      security:
-        - BearerAuth: []
-      responses:
-        '200':
-          description: 成功
-
-  # ==================== 员工账号管理 ====================
-  /admin/employees:
-    get:
-      tags:
-        - 员工账号管理
-      summary: 分页查询员工列表
-      security:
-        - BearerAuth: []
-      parameters:
-        - name: pageNum
-          in: query
-          schema:
-            type: integer
-        - name: pageSize
-          in: query
-          schema:
-            type: integer
-        - name: empNo
-          in: query
-          schema:
-            type: string
-        - name: name
-          in: query
-          schema:
-            type: string
-        - name: deptId
-          in: query
-          schema:
-            type: integer
-        - name: status
-          in: query
-          schema:
-            type: integer
-            enum: [0,1]
-      responses:
-        '200':
-          description: 成功
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Response'
-                  - type: object
-                    properties:
-                      data:
-                        allOf:
-                          - $ref: '#/components/schemas/PageResult'
-                          - type: object
-                            properties:
-                              list:
-                                type: array
-                                items:
-                                  $ref: '#/components/schemas/EmployeeVO'
-    post:
-      tags:
-        - 员工账号管理
-      summary: 新增员工
-      security:
-        - BearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - data
-              properties:
-                data:
-                  $ref: '#/components/schemas/EmployeeCreateRequest'
-      responses:
-        '200':
-          description: 新增成功
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Response'
-                  - type: object
-                    properties:
-                      data:
-                        $ref: '#/components/schemas/EmployeeVO'
-
-  /admin/employees/{employeeId}:
-    get:
-      tags:
-        - 员工账号管理
-      summary: 获取员工详情
-      security:
-        - BearerAuth: []
-      parameters:
-        - name: employeeId
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: 成功
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Response'
-                  - type: object
-                    properties:
-                      data:
-                        $ref: '#/components/schemas/EmployeeVO'
-    put:
-      tags:
-        - 员工账号管理
-      summary: 编辑员工信息
-      security:
-        - BearerAuth: []
-      parameters:
-        - name: employeeId
-          in: path
-          required: true
-          schema:
-            type: integer
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - data
-              properties:
-                data:
-                  $ref: '#/components/schemas/EmployeeUpdateRequest'
-      responses:
-        '200':
-          description: 修改成功
-    delete:
-      tags:
-        - 员工账号管理
-      summary: 删除员工
-      security:
-        - BearerAuth: []
-      parameters:
-        - name: employeeId
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: 删除成功
-
-  /admin/employees/{employeeId}/status:
-    put:
-      tags:
-        - 员工账号管理
-      summary: 启用/禁用员工账号
-      security:
-        - BearerAuth: []
-      parameters:
-        - name: employeeId
-          in: path
-          required: true
-          schema:
-            type: integer
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - data
-              properties:
-                data:
-                  type: object
-                  required:
-                    - status
-                  properties:
-                    status:
-                      type: integer
-                      enum: [0,1]
-      responses:
-        '200':
-          description: 操作成功
-
-  /admin/employees/{employeeId}/reset-password:
-    put:
-      tags:
-        - 员工账号管理
-      summary: 重置密码（默认密码为工号后6位）
-      security:
-        - BearerAuth: []
-      parameters:
-        - name: employeeId
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: 重置成功
-
-  # ==================== 考勤规则配置 ====================
-  /admin/locations:
-    get:
-      tags:
-        - 考勤规则配置
-      summary: 查询所有打卡地点
-      security:
-        - BearerAuth: []
-      responses:
-        '200':
-          description: 成功
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Response'
-                  - type: object
-                    properties:
-                      data:
-                        type: array
-                        items:
-                          $ref: '#/components/schemas/LocationVO'
-    post:
-      tags:
-        - 考勤规则配置
-      summary: 新增打卡地点
-      security:
-        - BearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - data
-              properties:
-                data:
-                  $ref: '#/components/schemas/LocationRequest'
-      responses:
-        '200':
-          description: 成功
-    put:
-      tags:
-        - 考勤规则配置
-      summary: 编辑打卡地点
-      security:
-        - BearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - data
-              properties:
-                data:
-                  $ref: '#/components/schemas/LocationRequest'
-      responses:
-        '200':
-          description: 成功
-
-  /admin/locations/{locId}:
-    delete:
-      tags:
-        - 考勤规则配置
-      summary: 删除打卡地点
-      security:
-        - BearerAuth: []
-      parameters:
-        - name: locId
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: 成功
-
-  /admin/rules:
-    get:
-      tags:
-        - 考勤规则配置
-      summary: 查询所有考勤规则
-      security:
-        - BearerAuth: []
-      responses:
-        '200':
-          description: 成功
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Response'
-                  - type: object
-                    properties:
-                      data:
-                        type: array
-                        items:
-                          $ref: '#/components/schemas/AttendanceRuleVO'
-    post:
-      tags:
-        - 考勤规则配置
-      summary: 新增考勤规则
-      security:
-        - BearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - data
-              properties:
-                data:
-                  $ref: '#/components/schemas/AttendanceRuleRequest'
-      responses:
-        '200':
-          description: 成功
-    put:
-      tags:
-        - 考勤规则配置
-      summary: 编辑考勤规则
-      security:
-        - BearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - data
-              properties:
-                data:
-                  $ref: '#/components/schemas/AttendanceRuleRequest'
-      responses:
-        '200':
-          description: 成功
-
-  /admin/rules/{ruleId}:
-    delete:
-      tags:
-        - 考勤规则配置
-      summary: 删除考勤规则
-      security:
-        - BearerAuth: []
-      parameters:
-        - name: ruleId
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: 成功
-
-  /admin/groups:
-    get:
-      tags:
-        - 考勤规则配置
-      summary: 查询所有考勤组
-      security:
-        - BearerAuth: []
-      responses:
-        '200':
-          description: 成功
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Response'
-                  - type: object
-                    properties:
-                      data:
-                        type: array
-                        items:
-                          $ref: '#/components/schemas/AttendanceGroupVO'
-    post:
-      tags:
-        - 考勤规则配置
-      summary: 新增考勤组
-      security:
-        - BearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - data
-              properties:
-                data:
-                  $ref: '#/components/schemas/AttendanceGroupRequest'
-      responses:
-        '200':
-          description: 成功
-    put:
-      tags:
-        - 考勤规则配置
-      summary: 编辑考勤组
-      security:
-        - BearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - data
-              properties:
-                data:
-                  $ref: '#/components/schemas/AttendanceGroupRequest'
-      responses:
-        '200':
-          description: 成功
-
-  /admin/groups/{groupId}:
-    delete:
-      tags:
-        - 考勤规则配置
-      summary: 删除考勤组
-      security:
-        - BearerAuth: []
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: 成功
-
-  /admin/groups/{groupId}/employees:
-    post:
-      tags:
-        - 考勤规则配置
-      summary: 为考勤组分配员工
-      security:
-        - BearerAuth: []
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          schema:
-            type: integer
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - data
-              properties:
-                data:
-                  type: object
-                  required:
-                    - employeeIds
-                  properties:
-                    employeeIds:
-                      type: array
-                      items:
-                        type: integer
-      responses:
-        '200':
-          description: 成功
-
-  # ==================== 组织架构维护 ====================
-  /admin/departments/tree:
-    get:
-      tags:
-        - 组织架构维护
-      summary: 获取部门树形结构
-      security:
-        - BearerAuth: []
-      responses:
-        '200':
-          description: 成功
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Response'
-                  - type: object
-                    properties:
-                      data:
-                        type: array
-                        items:
-                          $ref: '#/components/schemas/DepartmentNode'
-
-  /admin/departments:
-    post:
-      tags:
-        - 组织架构维护
-      summary: 新增部门
-      security:
-        - BearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - data
-              properties:
-                data:
-                  $ref: '#/components/schemas/DepartmentRequest'
-      responses:
-        '200':
-          description: 成功
-
-  /admin/departments/{deptId}:
-    put:
-      tags:
-        - 组织架构维护
-      summary: 编辑部门（名称、负责人、状态）
-      security:
-        - BearerAuth: []
-      parameters:
-        - name: deptId
-          in: path
-          required: true
-          schema:
-            type: integer
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - data
-              properties:
-                data:
-                  $ref: '#/components/schemas/DepartmentRequest'
-      responses:
-        '200':
-          description: 成功
-    delete:
-      tags:
-        - 组织架构维护
-      summary: 删除部门（需无子部门、无员工）
-      security:
-        - BearerAuth: []
-      parameters:
-        - name: deptId
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: 成功
-
-  /admin/positions:
-    get:
-      tags:
-        - 组织架构维护
-      summary: 获取岗位列表（可按部门筛选）
-      security:
-        - BearerAuth: []
-      parameters:
-        - name: deptId
-          in: query
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: 成功
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Response'
-                  - type: object
-                    properties:
-                      data:
-                        type: array
-                        items:
-                          $ref: '#/components/schemas/PositionVO'
-    post:
-      tags:
-        - 组织架构维护
-      summary: 新增岗位
-      security:
-        - BearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - data
-              properties:
-                data:
-                  $ref: '#/components/schemas/PositionRequest'
-      responses:
-        '200':
-          description: 成功
-
-  /admin/positions/{positionId}:
-    put:
-      tags:
-        - 组织架构维护
-      summary: 编辑岗位
-      security:
-        - BearerAuth: []
-      parameters:
-        - name: positionId
-          in: path
-          required: true
-          schema:
-            type: integer
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - data
-              properties:
-                data:
-                  $ref: '#/components/schemas/PositionRequest'
-      responses:
-        '200':
-          description: 成功
-    delete:
-      tags:
-        - 组织架构维护
-      summary: 删除岗位（需无员工关联）
-      security:
-        - BearerAuth: []
-      parameters:
-        - name: positionId
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: 成功
-
-  # ==================== 文件上传 ====================
-  /upload:
-    post:
-      tags:
-        - 文件上传
-      summary: 上传附件（图片、PDF）
-      security:
-        - BearerAuth: []
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              properties:
-                file:
-                  type: string
-                  format: binary
-      responses:
-        '200':
-          description: 成功返回文件URL
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Response'
-                  - type: object
-                    properties:
-                      data:
-                        type: string
-                        description: 可访问的附件URL
+                '401':
+                    $ref: '#/components/schemas/UnauthorizedResponse'
