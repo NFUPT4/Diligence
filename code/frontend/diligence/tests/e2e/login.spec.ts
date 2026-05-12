@@ -27,15 +27,15 @@ test("正常登录：有效工号密码登录成功，跳转至主页", async ({
         route.continue();
     });
 
-    // 步骤1：输入有效工号和密码
+    // 输入有效工号和密码
     await page.getByTestId("username-input").fill("EXP20260001");
     await page.getByTestId("password-input").fill("Aa123456");
-    // 步骤2：点击登录
+
+    // 点击登录
     await page.getByTestId("login-btn").click();
-    // 验证1：跳转至主页 /
+
+    // 跳转至主页 /
     await expect(page).toHaveURL("/");
-    // 验证2：页面包含用户名/导航栏
-    //await expect(page.locator(".dh-side-user-info-name")).toHaveText("edocsitahw");
 });
 
 // 2. 错误凭据用例
@@ -49,43 +49,61 @@ test("错误凭据：无效密码登录", async ({ page }) => {
     });
 
     await page.goto("/auth");
+
     await page.getByTestId("username-input").fill("EXP20260001");
     await page.getByTestId("password-input").fill("Aa142453423");
-    await page.getByTestId("login-btn").click();
-    await expect(page).toHaveURL("/auth", { timeout: 5000 });
 
-    await expect(page).toHaveURL("/auth");
+    await page.getByTestId("login-btn").click();
+
+    await expect(page).toHaveURL("/auth", { timeout: 5000 });
 });
 
 // 3. 表单验证用例
-test("表单验证：空工号/空密码点击登录，出现校验错误提示", async ({ page }) => {
-    // 场景1：空工号+空密码
-    await page.getByTestId("login-btn").click();
+test("表单验证：空工号/空密码，出现校验错误提示且按钮禁用", async ({ page }) => {
+    // 场景1：空工号 + 空密码
 
-    // 验证1：工号校验提示
+    // 手动触发工号输入框的失焦，产生校验错误
+    await page.getByTestId("username-input").focus();
+    await page.getByTestId("username-input").blur();
+
     await expect(page.locator(".el-form-item__error").first()).toHaveText("请输入员工号", { timeout: 3000 });
 
-    // 验证2：密码校验提示
+    // 手动触发密码输入框的失焦
+    await page.getByTestId("password-input").focus();
+    await page.getByTestId("password-input").blur();
+
     await expect(page.locator(".el-form-item__error").nth(1)).toHaveText("请输入密码", { timeout: 3000 });
 
-    // 验证3：停留在登录页
+    // 按钮应为禁用状态
+    await expect(page.getByTestId("login-btn")).toBeDisabled();
+
+    // 停留在登录页
     await expect(page).toHaveURL("/auth");
 
     // 场景2：有工号，空密码
-    await page.getByTestId("username-input").fill("EXP20260001");
-    await page.getByTestId("password-input").fill("");
-    await page.getByTestId("login-btn").click();
 
-    // 表单校验提示 → 用 .el-form-item__error
+    await page.getByTestId("username-input").fill("EXP20260001");
+    // 失焦触发工号校验（合法，无错误）
+    await page.getByTestId("username-input").blur();
+    // 密码框失焦触发“请输入密码”错误
+    await page.getByTestId("password-input").focus();
+    await page.getByTestId("password-input").blur();
+
     await expect(page.locator(".el-form-item__error").first()).toHaveText("请输入密码", { timeout: 3000 });
 
-    // 场景3：空工号，有密码
-    await page.getByTestId("username-input").fill("");
-    await page.getByTestId("password-input").fill("Aa123456");
-    await page.getByTestId("login-btn").click();
+    await expect(page.getByTestId("login-btn")).toBeDisabled();
 
-    // 表单校验提示
+    // 场景3：空工号，有密码
+
+    await page.getByTestId("username-input").fill("");
+    await page.getByTestId("username-input").blur();
+
+    await page.getByTestId("password-input").fill("Aa123456");
+    await page.getByTestId("password-input").blur();
+
     await expect(page.locator(".el-form-item__error").first()).toHaveText("请输入员工号", { timeout: 3000 });
+
+    await expect(page.getByTestId("login-btn")).toBeDisabled();
 });
 
 // 4. 未登录访问主页用例

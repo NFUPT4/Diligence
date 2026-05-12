@@ -1,17 +1,32 @@
+# Copyright (c) 2026 NFUPT4. All rights reserved.
+# This source code is licensed under the CC BY-NC-SA
+# (Creative Commons Attribution-NonCommercial-NoDerivatives) License.
+# This software is protected by copyright law. Reproduction, distribution, or use for commercial
+# purposes is prohibited without the organization's permission. If you have any questions or require
+# permission, please contact NFUPT4 https://gitee.com/nfupt4.
+
 openapi: 3.0.3
+
+# API相关元数据
 info:
     title: "勤致-员工考勤管理系统 API"
     description: "基于前后端分离架构的考勤管理RESTful API，支持GPS打卡、申请审批、报表导出、员工管理、规则配置、组织架构等功能。"
     version: 2.0.0
     contact:
-        name: 项目组
+        name: NFUPT4
+        url: https://gitee.com/nfupt4
+    license:
+        name: CC BY-NC-SA 4.0
+        url: https://creativecommons.org/licenses/by-nc-sa/4.0/
 
+# 服务器连接信息
 servers:
     -   url: http://localhost:8080/api/v1
         description: 本地开发服务器
-    -   url: https://your-domain.com/api/v1
-        description: 生产环境服务器
+    #-   url: https://your-domain.com/api/v1
+    #    description: 生产环境服务器
 
+# 标签
 tags:
     -   name: Auth
         description: 认证相关
@@ -19,7 +34,10 @@ tags:
         description: 用户相关
     -   name: Report
         description: 报表相关
+    -   name: Statistics
+        description: 统计相关
 
+# 组件
 components:
     securitySchemes:
         BearerAuth:
@@ -28,7 +46,14 @@ components:
             bearerFormat: JWT
             description: "登录成功后返回的JWT Token，请在请求头中携带 `Authorization: Bearer <token>`"
 
-    schemas:
+    # 请求
+    requestBodies:
+
+        LoginRequest:
+            $ref: './components/requests.yml#/LoginRequest'
+
+    # 响应
+    responses:
 
         # 错误响应
 
@@ -53,10 +78,12 @@ components:
                     schema:
                         $ref: './components/responses.yml#/UsernameOrPasswordErrorResponse'
 
-        # 请求
-
-        LoginRequest:
-            $ref: './components/requests.yml#/LoginRequest'
+        ParameterErrorResponse:
+            description: 参数错误
+            content:
+                application/json:
+                    schema:
+                        $ref: './components/responses.yml#/ParameterErrorResponse'
 
         # 响应
 
@@ -69,6 +96,13 @@ components:
         TodayAttendanceStatusResponse:
             $ref: './components/responses.yml#/TodayAttendanceStatusResponse'
 
+        MonthlyAttendanceDetailResponse:
+            $ref: './components/responses.yml#/MonthlyAttendanceDetailResponse'
+
+        AttendanceRateResponse:
+            $ref: './components/responses.yml#/AttendanceRateResponse'
+
+# API接口
 paths:
 
     # ==================== 认证相关 ====================
@@ -82,22 +116,22 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/LoginRequest'
+                            $ref: '#/components/requestBodies/LoginRequest'
             responses:
                 '200':
                     description: 登录成功
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/LoginResponse'
+                                $ref: '#/components/responses/LoginResponse'
 
                 '401':
-                    $ref: '#/components/schemas/UsernameOrPasswordErrorResponse'
+                    $ref: '#/components/responses/UsernameOrPasswordErrorResponse'
 
     # ==================== 用户相关 ====================
 
     /user/info:
-        post:
+        get:
             tags: [ User ]
             summary: 获取当前用户信息
             security:
@@ -108,18 +142,18 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/FetchUserInfoResponse'
+                                $ref: '#/components/responses/FetchUserInfoResponse'
 
                 '401':
-                    $ref: '#/components/schemas/UnauthorizedResponse'
+                    $ref: '#/components/responses/UnauthorizedResponse'
 
                 '404':
-                    $ref: '#/components/schemas/UserNotFoundResponse'
+                    $ref: '#/components/responses/UserNotFoundResponse'
 
     # ==================== 报表相关 ====================
 
-    /report/today-attendance-status:
-        post:
+    /report/user/today-attendance-status:
+        get:
             tags: [ Report ]
             summary: 获取当日考勤状态
             security:
@@ -130,7 +164,59 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/TodayAttendanceStatusResponse'
+                                $ref: '#/components/responses/TodayAttendanceStatusResponse'
 
                 '401':
-                    $ref: '#/components/schemas/UnauthorizedResponse'
+                    $ref: '#/components/responses/UnauthorizedResponse'
+
+    /report/user/monthly-attendance-detail:
+        get:
+            tags: [ Report ]
+            summary: 获取用户月度考勤详情
+            security:
+                -   BearerAuth: [ ]
+            parameters:
+                -   name: startTime
+                    in: query
+                    required: true
+                    schema:
+                        type: string
+                        format: date-time
+                    description: 查询开始时间（ISO 8601格式）
+                -   name: endTime
+                    in: query
+                    required: true
+                    schema:
+                        type: string
+                        format: date-time
+                    description: 查询结束时间（ISO 8601格式）
+
+            responses:
+                '200':
+                    description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/MonthlyAttendanceDetailResponse'
+
+                '400':
+                    $ref: '#/components/responses/ParameterErrorResponse'
+
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+
+    # ==================== 统计相关 ====================
+
+    /statistics/user/attendance-rate:
+        get:
+            tags: [ Statistics ]
+            summary: 获取用户本月考勤率
+            security:
+                -   BearerAuth: [ ]
+            responses:
+                '200':
+                    description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/AttendanceRateResponse'
