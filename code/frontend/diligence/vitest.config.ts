@@ -7,17 +7,44 @@
  * permission, please contact NFUPT4 https://gitee.com/nfupt4.
  */
 
-import { fileURLToPath } from 'node:url'
-import { mergeConfig, defineConfig, configDefaults } from 'vitest/config'
-import viteConfig from './vite.config'
+import { fileURLToPath } from "node:url";
+import { defineConfig, configDefaults } from "vitest/config";
+import vue from "@vitejs/plugin-vue";
+import AutoImport from "unplugin-auto-import/vite";
+import Components from "unplugin-vue-components/vite";
+import { ElementPlusResolver } from "unplugin-vue-components/resolvers";
 
-export default mergeConfig(
-  viteConfig,
-  defineConfig({
-    test: {
-      environment: 'jsdom',
-      exclude: [...configDefaults.exclude, 'e2e/**'],
-      root: fileURLToPath(new URL('./', import.meta.url)),
+export default defineConfig({
+    plugins: [
+        vue({
+            script: {
+                babelParserPlugins: ["decoratorAutoAccessors"]
+            }
+        }),
+        AutoImport({
+            resolvers: [ElementPlusResolver()]
+        }),
+        Components({
+            resolvers: [ElementPlusResolver()]
+        })
+    ],
+    resolve: {
+        alias: {
+            "@": fileURLToPath(new URL("./src", import.meta.url))
+        }
     },
-  }),
-)
+    css: {
+        preprocessorOptions: {
+            sass: {
+                api: "modern-compiler"
+            }
+        }
+    },
+    test: {
+        globals: true,
+        environment: "jsdom",
+        exclude: [...configDefaults.exclude, "e2e/**"],
+        root: fileURLToPath(new URL("./", import.meta.url)),
+        include: ["src/**/__tests__/**/*.test.ts", "tests/**/*.test.ts"]
+    }
+});
