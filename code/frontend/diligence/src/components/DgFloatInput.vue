@@ -17,7 +17,9 @@
             </slot>
         </label>
 
-        <el-input v-bind="{ ...$attrs, placeholder: ' ' }">
+        <el-input
+            v-bind="$attrs"
+            placeholder=" ">
             <template
                 v-for="(_, slotName) in $slots"
                 :key="slotName"
@@ -31,8 +33,6 @@
 </template>
 
 <script lang="ts" setup>
-    import { Optional } from "@/types/common";
-
     /**
      * @file DgFloatInput.vue
      * @author edocsitahw
@@ -41,6 +41,12 @@
      * @desc 标签浮动输入框组件
      * @copyright CC BY-NC-SA
      * */
+
+    import { Optional } from "@/types/common";
+
+    defineOptions({
+        inheritAttrs: false
+    });
 </script>
 
 <style lang="sass" scoped>
