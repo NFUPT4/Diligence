@@ -22,23 +22,24 @@
                     class="da-main-left-form"
                     :rules="rules"
                     ref="formRef"
+                    @input="handleFormChange"
+                    @change="handleFormChange"
                     label-position="left"
                     @submit.prevent="handleSubmit">
                     <!-- 工号 -->
-                    <el-form-item
-                        prop="empNo"
-                        label="工号">
-                        <el-input
+                    <el-form-item prop="empNo">
+                        <dg-float-input
                             data-testid="username-input"
+                            class="da-main-left-form-item"
                             :placeholder="$t(LOCAL('input-emp'))"
+                            autocomplete="on"
                             v-model="formRawInfo.empNo" />
                     </el-form-item>
 
                     <!-- 密码 -->
-                    <el-form-item
-                        prop="password"
-                        label="密码">
-                        <el-input
+                    <el-form-item prop="password">
+                        <dg-float-input
+                            class="da-main-left-form-item"
                             type="password"
                             data-testid="password-input"
                             :placeholder="$t(LOCAL('input-pwd'))"
@@ -77,6 +78,7 @@
                             type="primary"
                             @click="handleSubmit(formRef)"
                             round
+                            :disabled="!submitEnabled"
                             size="large"
                             style="width: 100% !important"
                             ><i class="fas fa-arrow-right-to-bracket" />{{ $t(LOCAL("btn-login")) }}</el-button
@@ -128,12 +130,14 @@
      * */
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-expect-error
+    import { ElMessage, type FormInstance } from "element-plus";
     import { useQRCode } from "@vueuse/integrations/useQRCode";
+    import DgFloatInput from "@/components/DgFloatInput.vue";
     import type { Nullable, Optional } from "@/types/common";
     import useAuthStore from "@/stores/auth.store";
     import { ref, reactive, computed } from "vue";
+    import { useAsyncState } from "@vueuse/core";
     import type { Ref, Reactive } from "vue";
-    import { ElMessage } from "element-plus";
     import router from "@/router/router";
     import { useI18n } from "vue-i18n";
     import { hash } from "@/utils";
@@ -154,7 +158,7 @@
     });
 
     // 表单引用
-    const formRef: Ref<Nullable<HTMLFormElement>> = ref(null);
+    const formRef: Ref<Nullable<FormInstance>> = ref(null);
 
     // 登录方式
     const loginMethod: Ref<"empNo" | "qrcode"> = ref("empNo"); // TODO: enum化
@@ -165,6 +169,12 @@
         {
             width: 300
         }
+    );
+
+    const { state: submitEnabled, execute: enableExecute } = useAsyncState(
+        () => new Promise<boolean>(resolve => formRef.value?.validate(valid => resolve(valid))),
+        false,
+        { immediate: true }
     );
 
     /* computed */
@@ -186,7 +196,7 @@
     const LOCAL = (key: string, type: string = "template") => `auth.${type}.${key}`;
 
     // 登录回调
-    const handleSubmit = async (formElem: Optional<Nullable<HTMLFormElement>>) => {
+    const handleSubmit = async (formElem: Optional<Nullable<FormInstance>>) => {
         // 已认证，直接跳转到主页
         if (authStore.authenticated) await router.push("/");
 
@@ -227,6 +237,8 @@
             callback(new Error(t(LOCAL("pwd-include-b-l-letter-number-at-least"))));
         else callback();
     };
+
+    const handleFormChange = () => enableExecute();
 </script>
 
 <style lang="sass">
@@ -291,6 +303,9 @@
                     @include mobile()
                         width: 90%
                         height: 90%
+
+                    &-item
+                        width: 100%
 
             // 分割线
             &-devider

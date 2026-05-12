@@ -33,7 +33,8 @@ export default defineConfig({
         baseURL: "http://localhost:7265", // 你的项目端口，Vite 默认 5173，Webpack 默认 8080
         browserName: "chromium", // 明确指定使用 chromium
         /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
-        trace: "on-first-retry"
+        trace: "on-first-retry",
+        channel: "chrome"
     },
 
     /* Configure projects for major browsers */
