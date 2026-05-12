@@ -1,3 +1,4 @@
+# 用户信息
 UserInfo:
     type: object
     properties:
@@ -14,6 +15,13 @@ UserInfo:
         deptName:
             type: string
 
+# 考勤状态枚举
+AttendanceStatusEnum:
+    type: integer
+    enum: [0, 1, 2, 3, 4, 5]
+    description: "状态：0-正常，1-迟到，2-缺卡，3-请假，4-当前时段，5-未来时段"
+
+# 今日考勤记录项
 TodayAttendanceStatusItem:
     type: object
     properties:
@@ -22,9 +30,7 @@ TodayAttendanceStatusItem:
         name:
             type: string
         state:
-            type: integer
-            enum: [0, 1, 2, 3, 4, 5]
-            description: "状态：0-正常，1-迟到，2-缺卡，3-请假，4-当前时段，5-未来时段"
+            $ref: '#/AttendanceStatusEnum'
         startTime:
             type: string
             format: date-time
@@ -33,3 +39,18 @@ TodayAttendanceStatusItem:
             type: string
             format: date-time
             nullable: true
+
+# 月度考勤详情项
+MonthlyAttendanceDetailItem:
+    type: object
+    properties:
+        date:
+            type: string
+            format: date
+        clockTime:
+            type: string
+            format: date-time
+        status:
+            type: array
+            items:
+                $ref: '#/TodayAttendanceStatusItem'
