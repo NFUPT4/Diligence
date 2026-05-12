@@ -7,16 +7,13 @@
 
 package org.nfupt4.diligence.controller;
 
-import org.nfupt4.diligence.common.HttpResponse;
+import org.nfupt4.diligence.repository.jpa.EmployeeRepository;
 import org.nfupt4.diligence.exception.BusinessException;
 import org.nfupt4.diligence.repository.entry.Employee;
-import org.nfupt4.diligence.repository.jpa.EmployeeRepository;
 import org.nfupt4.diligence.service.dto.UserInfo;
+import org.springframework.web.bind.annotation.*;
+import org.nfupt4.diligence.common.HttpResponse;
 import org.nfupt4.diligence.utils.JwtUtil;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -29,17 +26,15 @@ public class UserController {
     private final JwtUtil jwtUtil;
     private final EmployeeRepository employeeRepository;
 
-    @PostMapping("/info")
+    @GetMapping("/info")
     public HttpResponse<UserInfo> getUserInfo(@RequestHeader("Authorization") String authorization) {
-        if (authorization == null || !authorization.startsWith("Bearer ")) {
+        if (authorization == null || !authorization.startsWith("Bearer "))
             throw new BusinessException(401, "请先登录");
-        }
 
         String token = authorization.substring(7);
 
-        if (!jwtUtil.validateToken(token)) {
+        if (!jwtUtil.validateToken(token))
             throw new BusinessException(401, "请先登录");
-        }
 
         Long employeeId = jwtUtil.getEmployeeIdFromToken(token);
 
