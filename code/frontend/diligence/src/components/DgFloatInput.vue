@@ -8,92 +8,118 @@
   -->
 
 <template>
-    <div
-        class="dg-float-input dfi"
-        :class="{ 'has-value': hasValue }">
-        <el-input
-            :model-value="modelValue"
-            v-bind="$attrs"
-            @update:model-value="updateValue"
-            @focus="focused = true"
-            @blur="focused = false" />
-
+    <div class="dg-float-input dfi">
         <label
-            class="dfi-label"
-            @click="focusInput"
-            >{{ label }}</label
-        >
+            v-bind="{ for: $attrs.id as Optional<string> }"
+            class="dfi-label">
+            <slot name="label">
+                {{ $attrs.placeholder }}
+            </slot>
+        </label>
+
+        <el-input v-bind="{ ...$attrs, placeholder: ' ' }">
+            <template
+                v-for="(_, slotName) in $slots"
+                :key="slotName"
+                #[slotName]="slotProps">
+                <slot
+                    :name="slotName"
+                    v-bind="slotProps" />
+            </template>
+        </el-input>
     </div>
 </template>
 
 <script lang="ts" setup>
+    import { Optional } from "@/types/common";
+
     /**
      * @file DgFloatInput.vue
      * @author edocsitahw
      * @version 1.1
      * @date 2026/04/13 19:31
-     * @desc
+     * @desc 标签浮动输入框组件
      * @copyright CC BY-NC-SA
      * */
-    import { computed, ref, getCurrentInstance } from "vue";
-
-    const props = defineProps({
-        label: { type: String, required: true },
-        modelValue: { type: [String, Number], default: "" }
-    });
-
-    const emit = defineEmits(["update:modelValue"]);
-
-    // 是否有内容（控制浮动标签的“有值”状态）
-    const hasValue = computed(() => !!props.modelValue);
-    const focused = ref(false);
-
-    const updateValue = (val: unknown) => {
-        emit("update:modelValue", val);
-    };
-
-    // 点击标签时聚焦内部的 input（提升用户体验）
-    const instance = getCurrentInstance();
-    const focusInput = () => {
-        const inputEl = instance?.vnode?.el?.querySelector("input");
-
-        if (inputEl) inputEl.focus();
-    };
 </script>
 
 <style lang="sass" scoped>
+    @use "@/style/global" as *
+
     .dfi
         position: relative
 
-        & :deep(.el-input__wrapper)
-            padding-top: 18px
-            padding-bottom: 4px
-            transition: all 0.2s
-
-        & :deep(.el-textarea__inner)
-            padding-top: 22px
-            padding-bottom: 8px
+        &:focus-within &-label,  // 聚焦时上移标签
+        &:has(input:not(:placeholder-shown)) &-label,  // 输入内容时上移标签
+        &:has(input:-webkit-autofill) &-label,  // 自动填充时上移标签
+        &:has(input:autofill) &-label
+            top: 0.45rem
+            transform: translateY(0)
+            font-size: 0.75rem
+            color: #5f6f8a   /* 非聚焦时柔和一点 */
 
         &-label
+            z-index: 1
             position: absolute
-            left: 12px
+            left: 1rem
             top: 50%
             transform: translateY(-50%)
-            font-size: 14px
-            color: #909399
-            padding: 0 4px
-            transition: 0.2s ease
-            pointer-events: none
-            background-color: transparent
-            z-index: 1
+            font-size: 1rem
+            color: #7b8ba3
+            pointer-events: none     /* 让鼠标穿透直接点到输入框 */
+            transition: 0.2s cubic-bezier(0.2, 0.9, 0.4, 1.1)
+            background: transparent
 
-        & :focus-within &-label, &.has-value &-label
-            top: 0
-            transform: translateY(-50%) scale(0.85)
-            color: #409eff
-            background-color: #fff
-            pointer-events: auto
+        $label: #{&-label}
 
-        & :deep(.el-form-item.is-error) & &-label
-            color: #f56c6c
+        &:deep(.el-input)
+            all: unset
+
+        &:deep(.el-input__wrapper)
+            all: unset
+            position: relative
+            display: block
+            box-sizing: border-box
+            border-radius: 16px
+            box-shadow: 0 0 0 1.5px #cfdfed
+
+        &:deep(.el-input__inner)
+            all: unset
+
+        &:deep(.el-input__inner)
+            width: 100%
+            padding: 1.5rem 1rem 0.5rem 1rem
+            box-sizing: border-box
+            font-size: 1rem
+            border: 1.5px solid #cfdfed
+            border-radius: 16px
+            outline: none
+            transition: all 0.2s
+            background: transparent
+
+            &::placeholder
+                color: transparent
+
+        &:deep(.el-input__suffix)
+            position: absolute
+            right: 12px          // 根据你的内边距调整，原本内边距右侧为 1rem，这里可稍小
+            top: 50%
+            transform: translateY(-50%)
+            display: inline-flex
+            align-items: center
+            pointer-events: auto  // 让后缀可点击（如果是图标按钮）
+</style>
+
+<style lang="sass">
+
+    .dfi .el-input__wrapper
+        transition: all 0.2s
+
+    .el-form-item.is-error .dfi .el-input__wrapper
+        border-radius: 16px !important
+        box-shadow: 0 0 0 1.5px #f56c6c !important
+
+    .el-form-item.is-error .dfi .el-input__wrapper:focus-within
+        border-radius: 16px !important
+        box-shadow: 0 0 0 1.5px #6c8eff !important
 </style>
