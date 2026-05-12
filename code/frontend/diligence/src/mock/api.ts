@@ -18,22 +18,19 @@
 
 import { genRandomDatePairs, randomChoice, randomEnumByWeightMap, randomTodayTime, timeOffset } from "@/utils";
 import { MockServerBase, route as mockRoute } from "@/mock/common";
-import {
-    type HttpResponse,
-    MyApplicationItem,
-    type PersonalReportData,
-    type PersonalReportResult,
-    StatusType,
-    SubmitApplicationData
-} from "@/types/common";
+import { StatusType } from "@/types/common";
 import type {
+    TodayAttendanceStatusResult,
+    TodayAttendanceStatusItem,
+    SubmitApplicationData,
+    PersonalReportResult,
     AttendanceRateResult,
     FetchUserInfoResult,
     PersonalReportInfo,
-    RawTodayStatusItem,
+    PersonalReportData,
     LocationInfoResult,
-    TodayStatusResult,
-    TodayStatusItem,
+    MyApplicationItem,
+    HttpResponse,
     LocationInfo,
     HttpRequest,
     LoginResult,
@@ -232,7 +229,7 @@ class MockServer extends MockServerBase {
         return userInfo || { code: 404, msg: "用户不存在", data: null };
     }
 
-    /* ==================== 数据统计/报表相关 ==================== */
+    /* ==================== 报表相关 ==================== */
 
     /**
      * @summary 获取用户今日打卡状态
@@ -240,11 +237,11 @@ class MockServer extends MockServerBase {
      *
      * @param {AxiosRequest<null>} request 请求参数（实际无需参数）
      *
-     * @returns {HttpResponse<null> | TodayStatusResult} 打卡状态结果或错误信息
+     * @returns {HttpResponse<null> | TodayAttendanceStatusResult} 打卡状态结果或错误信息
      * */
     // @ts-ignore
     @route("/report/user/today-attendance-status", "POST")
-    getTodayStatus(request: AxiosRequest<null>): RouteReturn<TodayStatusResult> {
+    getTodayAttendanceStatus(request: AxiosRequest<null>): RouteReturn<TodayAttendanceStatusResult> {
         const info = MockServer.parseToken(request);
         if (!info) return { code: 401, msg: "请先登录", data: null };
 
@@ -272,7 +269,7 @@ class MockServer extends MockServerBase {
      * */
     // @ts-ignore
     @route("/report/user/monthly-attendance-detail", "GET")
-    getPersonalReport(request: AxiosRequest<null>): RouteReturn<PersonalReportResult> {
+    getMonthlyAttendanceDetail(request: AxiosRequest<null>): RouteReturn<PersonalReportResult> {
         const data = request.query as unknown as PersonalReportData;
         if (!data) return { code: 400, msg: "参数错误", data: null };
 
@@ -584,7 +581,7 @@ class MockServer extends MockServerBase {
      * @param date 目标日期
      * @returns 该日的打卡时段列表
      */
-    private generateDayStatus(date: Date): TodayStatusItem[] {
+    private generateDayStatus(date: Date): TodayAttendanceStatusItem[] {
         const dayOfWeek = date.getDay();
         if (dayOfWeek === 0 || dayOfWeek === 6) return [];
 
@@ -650,7 +647,7 @@ class MockServer extends MockServerBase {
      * @param now 当前时间
      * @returns 更新 state 后的时段
      */
-    private computeTodayStatusItem(item: TodayStatusItem, now: Date): TodayStatusItem {
+    private computeTodayStatusItem(item: TodayAttendanceStatusItem, now: Date): TodayAttendanceStatusItem {
         const start = item.startTime as Date;
         const end = item.endTime as Date;
 
@@ -663,7 +660,7 @@ class MockServer extends MockServerBase {
     /**
      * 将时段状态设为 FUTURE（用于未来日期）
      */
-    private makeFutureStatus(item: TodayStatusItem): TodayStatusItem {
+    private makeFutureStatus(item: TodayAttendanceStatusItem): TodayAttendanceStatusItem {
         return { ...item, state: StatusType.FUTURE };
     }
 
