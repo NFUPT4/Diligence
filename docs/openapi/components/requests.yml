@@ -1,3 +1,4 @@
+# 请求体统一结构
 Request:
     type: object
     required: [ data ]
@@ -6,6 +7,7 @@ Request:
             type: object
 
 
+# 登录请求体
 LoginRequest:
     allOf:
         -   $ref: '#/Request'
