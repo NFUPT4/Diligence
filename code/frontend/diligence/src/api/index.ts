@@ -15,18 +15,19 @@
  * @desc api封装
  * @copyright CC BY-NC-SA 2026. All rights reserved.
  * */
-import { type MyApplicationItem, StatusType, type SubmitApplicationData } from "@/types/common";
+import type { MyApplicationItem, SubmitApplicationData } from "@/types/common";
 import type { AxiosProgressEvent } from "axios";
+import { StatusType } from "@/types/common";
 import { http } from "@/utils/service";
 import type {
     RawPersonalReportResult,
-    RawTodayStatusResult,
+    RawTodayAttendanceStatusResult,
     PersonalReportResult,
     AttendanceRateResult,
     FetchUserInfoResult,
     LocationInfoResult,
     PersonalReportData,
-    TodayStatusResult,
+    TodayAttendanceStatusResult,
     LoginResult,
     ClockData,
     LoginData
@@ -53,10 +54,10 @@ export namespace reportApi {
     /**
      * @summary 获取用户今日打卡状态
      *
-     * @returns {HttpRequest<null> | TodayStatusResult} 打卡状态结果或错误信息
+     * @returns {HttpRequest<null> | TodayAttendanceStatusResult} 打卡状态结果或错误信息
      * */
-    export async function getTodayStatus(): Promise<TodayStatusResult> {
-        const response = await http.post<RawTodayStatusResult>("/report/user/today-attendance-status");
+    export async function getTodayStatus(): Promise<TodayAttendanceStatusResult> {
+        const response = await http.post<RawTodayAttendanceStatusResult>("/report/user/today-attendance-status");
 
         return {
             status: response.status.map(item => ({
@@ -65,7 +66,7 @@ export namespace reportApi {
                 startTime: item.startTime ? new Date(item.startTime) : null,
                 endTime: item.endTime ? new Date(item.endTime) : null
             }))
-        } as TodayStatusResult;
+        } as TodayAttendanceStatusResult;
     }
 
     export async function getPersonalReport(data: PersonalReportData): Promise<PersonalReportResult> {
