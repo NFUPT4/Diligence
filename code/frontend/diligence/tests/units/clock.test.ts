@@ -4,9 +4,11 @@
  * @copyright CC BY-NC-SA 2026. All rights reserved.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import type { TodayStatusItem, TodayStatusResult } from "@/types/common";
+import { useClockStore } from "@/stores/clock.store";
 import { setActivePinia, createPinia } from "pinia";
 import { StatusType } from "@/types/common";
-import type { TodayStatusItem, TodayStatusResult } from "@/types/common";
+import { reportApi } from "@/api";
 
 // ==================== Mock 声明 ====================
 vi.mock("@/api", () => ({
@@ -24,8 +26,6 @@ vi.mock("@/utils", () => {
     };
 });
 
-import { useClockStore } from "@/stores/clock.store";
-import { reportApi } from "@/api";
 
 // ==================== 辅助函数 ====================
 
