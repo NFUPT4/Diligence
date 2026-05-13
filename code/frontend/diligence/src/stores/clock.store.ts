@@ -15,9 +15,10 @@
  * @desc 打卡相关的状态管理
  * @copyrigh-t CC BY-NC-SA 2026. All rights reserved.
  * */
-import { type Nullable, StatusType, type TodayStatusItem } from "@/types/common";
+import type { Nullable, TodayAttendanceStatusItem } from "@/types/common";
 import { type ComputedRef, computed } from "vue";
 import { useAsyncState } from "@vueuse/core";
+import { StatusType } from "@/types/common";
 import { defineStore } from 'pinia';
 import { reportApi } from "@/api";
 import { cache } from "@/utils";
@@ -66,7 +67,7 @@ export const useClockStore = defineStore('clock', () => {
     });
 
     // 即将到来的或即将结束的打卡
-    const recentClock: ComputedRef<Nullable<TodayStatusItem>> = computed(() => {
+    const recentClock: ComputedRef<Nullable<TodayAttendanceStatusItem>> = computed(() => {
         if (!todayStatus.value || !recentClockInfo.value) return null;
 
         return todayStatus.value.status[recentClockInfo.value?.idx ?? -1] || null;
@@ -82,7 +83,7 @@ export const useClockStore = defineStore('clock', () => {
 
     /* methods */
 
-    function _statisticalDaily(daily: TodayStatusItem[]): DailyStat {
+    function _statisticalDaily(daily: TodayAttendanceStatusItem[]): DailyStat {
         const result = { miss: 0, late: 0, past: 0, total: daily.length, complete: 0 };
 
         for (const item of daily) {

@@ -4,11 +4,11 @@
  * @copyright CC BY-NC-SA 2026. All rights reserved.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import type { TodayStatusItem, TodayStatusResult } from "@/types/common";
-import { useClockStore } from "@/stores/clock.store";
+import type { TodayAttendanceStatusItem, TodayAttendanceStatusResult } from "../../src/types/common";
+import { useClockStore } from "../../src/stores/clock.store";
 import { setActivePinia, createPinia } from "pinia";
-import { StatusType } from "@/types/common";
-import { reportApi } from "@/api";
+import { StatusType } from "../../src/types/common";
+import { reportApi } from "../../src/api";
 
 // ==================== Mock 声明 ====================
 vi.mock("@/api", () => ({
@@ -33,7 +33,7 @@ vi.mock("@/utils", () => {
  * 创建模拟的 TodayStatusItem
  * @param overrides 覆盖默认值
  */
-function createStatusItem(overrides: Partial<TodayStatusItem> = {}): TodayStatusItem {
+function createStatusItem(overrides: Partial<TodayAttendanceStatusItem> = {}): TodayAttendanceStatusItem {
     return {
         locationId: 1,
         name: "主办公楼",
@@ -41,16 +41,16 @@ function createStatusItem(overrides: Partial<TodayStatusItem> = {}): TodayStatus
         startTime: null,
         endTime: null,
         ...overrides
-    } as TodayStatusItem;
+    } as TodayAttendanceStatusItem;
 }
 
 /**
  * 模拟 reportApi.getTodayStatus 的返回值
  */
-function mockTodayStatus(items: TodayStatusItem[]) {
+function mockTodayStatus(items: TodayAttendanceStatusItem[]) {
     vi.mocked(reportApi.getTodayStatus).mockResolvedValue({
         status: items
-    } as TodayStatusResult);
+    } as TodayAttendanceStatusResult);
 }
 
 /**

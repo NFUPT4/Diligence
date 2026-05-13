@@ -116,12 +116,13 @@
     import DgCalendar from "@/components/DgCalendar.vue";
     import DgPanel from "@/components/DgPanel.vue";
 
-    import { Nullable, PersonalReportInfo, StatusType } from "@/types/common";
+    import type { Nullable, PersonalReportInfo } from "@/types/common";
     import { computed, ref, reactive, watch } from "vue";
     import useClockStore from "@/stores/clock.store";
-    //    import useSizeStore from "@/stores/size.store";
+    // import useSizeStore from "@/stores/size.store";
     import { useAsyncState } from "@vueuse/core";
-    //    import { storeToRefs } from "pinia";
+    import { StatusType } from "@/types/common";
+    // import { storeToRefs } from "pinia";
     import { reportApi } from "@/api";
     import DgPageFrame from "@/components/DgPageFrame.vue";
 

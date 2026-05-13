@@ -164,7 +164,7 @@
      * @copyright CC BY-NC-SA
      * */
     import { ref, computed, watch, onMounted, onUnmounted } from "vue";
-    import type { Nullable, TodayStatusItem } from "@/types/common";
+    import type { Nullable, TodayAttendanceStatusItem } from "@/types/common";
     import useClockStore from "@/stores/clock.store";
     import useCoordStore from "@/stores/coord.store";
     import { useAsyncState } from "@vueuse/core";
@@ -304,7 +304,7 @@
     });
 
     // 格式化打卡时间
-    const formatClockTime = (clockInfo: TodayStatusItem) => {
+    const formatClockTime = (clockInfo: TodayAttendanceStatusItem) => {
         const time = processTime((clockInfo.startTime || clockInfo.endTime)!);
 
         return `${time.hours}:${time.minutes}`;
