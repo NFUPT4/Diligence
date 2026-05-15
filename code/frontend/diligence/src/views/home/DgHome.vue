@@ -119,6 +119,9 @@
 
                     <!-- 组织架构 -->
                     <dg-shortcut-orgnization class="dh-main-content-shortcuts-item" />
+
+                    <!-- 员工岗位管理 -->
+                    <dg-shortcut-employee class="dh-main-content-shortcuts-item" />
                 </div>
 
                 <!-- 月度考勤趋势 -->
@@ -191,6 +194,7 @@
     import { storeToRefs } from "pinia";
     import router from "@/router/router";
     import { ref } from "vue";
+    import DgShortcutEmployee from "@/views/home/shortcut/DgShortcutEmployee.vue";
 
     /* state */
     const { userInfo } = storeToRefs(useUserStore());
