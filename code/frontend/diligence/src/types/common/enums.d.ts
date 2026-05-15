@@ -30,3 +30,41 @@ export enum StatusType {
     /** 将来 */
     FUTURE
 }
+
+
+export enum ApplicationType {
+    LEAVE,
+    OVERTIME,
+    FIELD_WORK,
+    MAKEUP
+}
+
+export enum LeaveType {
+    ANNUAL,
+    SICK,
+    PERSONAL
+}
+
+export enum CompensationType {
+    MONEY,
+    TIME_OFF
+}
+
+export enum MakeupPeriod {
+    MORNING,
+    AFTERNOON
+}
+
+export enum ApplicationStatus {
+    PENDING, // 待审批
+    APPROVED, // 已通过
+    REJECTED, // 已驳回
+    CANCELLED // 已撤销
+}
+
+
+export enum RoleType {
+    EMPLOYEE,
+    ADMIN,
+    HR
+}

@@ -19,7 +19,7 @@
                     class="dpf-container-header-breadcrumb"
                     separator="/">
                     <el-breadcrumb-item to="/">
-                        {{ $t("common.link.home") }}
+                        <i class="fas fa-home" /> {{ $t("common.link.home") }}
                     </el-breadcrumb-item>
 
                     <slot name="breadcrumb" />

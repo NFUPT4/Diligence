@@ -17,39 +17,63 @@
  * */
 
 import { genRandomDatePairs, randomChoice, randomEnumByWeightMap, randomTodayTime, timeOffset } from "@/utils";
-import { MockServerBase, route as mockRoute } from "@/mock/common";
-import { StatusType } from "@/types/common";
-import type {
-    TodayAttendanceStatusResult,
-    TodayAttendanceStatusItem,
-    SubmitApplicationData,
-    PersonalReportResult,
-    AttendanceRateResult,
-    FetchUserInfoResult,
-    PersonalReportInfo,
-    PersonalReportData,
-    LocationInfoResult,
-    MyApplicationItem,
-    HttpResponse,
-    LocationInfo,
-    HttpRequest,
-    LoginResult,
-    ClockData,
-    LoginData,
-    Nullable,
-    UserInfo
+import {
+    StatusType,
+    ApplicationType,
+    CompensationType,
+    LeaveType,
+    MakeupPeriod,
+    ApplicationStatus
 } from "@/types/common";
-
-type AxiosRequest<T = unknown> = HttpRequest<{
-    data: T;
-}>;
+import { MockServerBase, route as mockRoute } from "@/mock/common";
+import type {
+    LoginRequest,
+    HttpResponse,
+    LoginResponse,
+    MonthlyAttendanceDetailInfo,
+    LocationInfo,
+    UserInfo,
+    EmptyRequest,
+    FetchUserInfoResponse,
+    UsernameOrPasswordErrorResponse,
+    UnauthorizedResponse,
+    UserNotExistsResponse,
+    ClockRequest,
+    LocationInfoRequest,
+    LocationInfoResponse,
+    LocationNotExistsResponse,
+    TodayAttendanceStatusResponse,
+    MonthlyAttendanceDetailResponse,
+    MonthlyAttendanceDetailRequest,
+    ParamsErrorResponse,
+    AttendanceRateResponse,
+    AccountListResponse,
+    TodayAttendanceStatusItem,
+    AccountListQuery,
+    AccountListRequest,
+    ApplicationItem,
+    ApplicationCreateRequest,
+    ApplicationCreateResponse,
+    GetApplicationsResponse,
+    UploadRequest,
+    UploadResponse,
+    NoticesReqeust,
+    NoticesResponse,
+    HttpRequest,
+    HttpRequestWithData,
+    PendingApprovalListResponse,
+    GetMonthlyTrendResponse
+} from "@/types/api";
+import type { Nullable } from "@/types/common";
 
 interface DbUserInfo extends UserInfo {
     passwordHash: string;
     salt: string;
 }
 
-type RouteReturn<T> = T | HttpResponse<null>;
+type RouteReturn<T, Es extends HttpResponse<null>[] = never> =
+    | (T extends HttpResponse<infer R> ? R : T)
+    | (Es extends [never] ? HttpResponse<null> : Es[number]);
 
 /**
  * @summary api接口前缀
@@ -87,36 +111,6 @@ const STATE_WEIGHT_MAP: Partial<Record<StatusType, number>> = {
     [StatusType.VACATION]: 10
 };
 
-enum AppType {
-    LEAVE,
-    OVERTIME,
-    FIELD_WORK,
-    MAKEUP
-}
-
-enum LeaveType {
-    ANNUAL,
-    SICK,
-    PERSONAL
-}
-
-enum CompensationType {
-    MONEY,
-    TIME_OFF
-}
-
-enum MakeupPeriod {
-    MORNING,
-    AFTERNOON
-}
-
-enum ApplicationStatus {
-    PENDING, // 待审批
-    APPROVED, // 已通过
-    REJECTED, // 已驳回
-    CANCELLED // 已撤销
-}
-
 /**
  * @class MockServer
  *
@@ -124,17 +118,8 @@ enum ApplicationStatus {
  * @classDesc 通过继承 MockServerBase 类，一键生成和导出符合mock接口的模拟数据。
  * */
 class MockServer extends MockServerBase {
-    private userList: DbUserInfo[] = [];
-
-    private monthlyData: Map<string, PersonalReportInfo> = new Map();
-    private userApplications: Map<number, MyApplicationItem[]> = new Map();
-    private readonly locations: LocationInfo[] = [];
-
-    private readonly now = new Date();
-
-    constructor() {
-        super();
-        this.userList.push({
+    private userList: DbUserInfo[] = [
+        {
             empNo: "EXP20260001",
             passwordHash: "c4318372f98f4c46ed3a32c16ee4d7a76c832886d887631c0294b3314f34edf1aslidf",
             salt: "aslidf",
@@ -142,9 +127,30 @@ class MockServer extends MockServerBase {
             name: "edocsitahw",
             role: 0,
             deptId: 0,
-            deptName: "t"
-        });
+            deptName: "t",
+            enable: true
+        },
+        {
+            empNo: "EXP20260002",
+            passwordHash: "c4318372f98f4c46ed3a32c16ee4d7a76c832886d887631c0294b3314f34edf1aslidf",
+            salt: "aslidf",
+            employeeId: 1,
+            name: "edocsitahw2",
+            role: 1,
+            deptId: 1,
+            deptName: "t2",
+            enable: false
+        }
+    ];
 
+    private monthlyData: Map<string, MonthlyAttendanceDetailInfo> = new Map();
+    private userApplications: Map<number, ApplicationItem[]> = new Map();
+    private readonly locations: LocationInfo[] = [];
+
+    private readonly now = new Date();
+
+    constructor() {
+        super();
         this.initMonthlyData(this.now.getFullYear(), this.now.getMonth() + 1);
 
         this.locations = Array.from({ length: 10 }).map((_, i) => ({
@@ -181,7 +187,7 @@ class MockServer extends MockServerBase {
      * */
     // @ts-ignore
     @route("/auth/login", "POST")
-    login(request: AxiosRequest<LoginData>): RouteReturn<LoginResult> {
+    login(request: LoginRequest): RouteReturn<LoginResponse, [UsernameOrPasswordErrorResponse]> {
         const { empNo, passwordHash } = request.body.data;
 
         const uid = this.userList.findIndex(ui => ui.empNo === empNo);
@@ -216,13 +222,15 @@ class MockServer extends MockServerBase {
      * @returns {HttpResponse<null> | UserInfo} 用户信息或错误信息
      * */
     // @ts-ignore
-    @route("/user/info", "POST")
-    fetchUserInfo(request: AxiosRequest<null>): RouteReturn<FetchUserInfoResult> {
+    @route("/user/info", "GET")
+    fetchUserInfo(
+        request: EmptyRequest
+    ): RouteReturn<FetchUserInfoResponse, [UnauthorizedResponse, UserNotExistsResponse]> {
         const info = MockServer.parseToken(request);
 
         if (!info) return { code: 401, msg: "请先登录", data: null };
 
-        const { uid, empNo } = info;
+        const { empNo } = info;
 
         const userInfo = this.userList.find(ui => ui.empNo === empNo);
 
@@ -240,8 +248,10 @@ class MockServer extends MockServerBase {
      * @returns {HttpResponse<null> | TodayAttendanceStatusResult} 打卡状态结果或错误信息
      * */
     // @ts-ignore
-    @route("/report/user/today-attendance-status", "POST")
-    getTodayAttendanceStatus(request: AxiosRequest<null>): RouteReturn<TodayAttendanceStatusResult> {
+    @route("/report/user/today-attendance-status", "GET")
+    getTodayAttendanceStatus(
+        request: EmptyRequest
+    ): RouteReturn<TodayAttendanceStatusResponse, [UnauthorizedResponse]> {
         const info = MockServer.parseToken(request);
         if (!info) return { code: 401, msg: "请先登录", data: null };
 
@@ -269,20 +279,21 @@ class MockServer extends MockServerBase {
      * */
     // @ts-ignore
     @route("/report/user/monthly-attendance-detail", "GET")
-    getMonthlyAttendanceDetail(request: AxiosRequest<null>): RouteReturn<PersonalReportResult> {
-        const data = request.query as unknown as PersonalReportData;
-        if (!data) return { code: 400, msg: "参数错误", data: null };
+    getMonthlyAttendanceDetail(
+        request: MonthlyAttendanceDetailRequest
+    ): RouteReturn<MonthlyAttendanceDetailResponse, [ParamsErrorResponse, UnauthorizedResponse]> {
+        if (!request.query) return { code: 400, msg: "参数错误", data: null };
 
         const info = MockServer.parseToken(request);
         if (!info) return { code: 401, msg: "请先登录", data: null };
 
         // 解析查询区间
-        const { startTime, endTime } = data;
+        const { startTime, endTime } = request.query;
         const startDate = new Date(startTime);
         const endDate = new Date(endTime);
 
         // 收集区间内的数据
-        const result: PersonalReportInfo[] = [];
+        const result: MonthlyAttendanceDetailInfo[] = [];
 
         for (const [dateKey, dayData] of this.monthlyData.entries()) {
             const currentDate = new Date(dateKey);
@@ -311,7 +322,7 @@ class MockServer extends MockServerBase {
      * */
     // @ts-ignore
     @route("/statistic/user/attendance-rate", "GET")
-    getAttendanceRate(request: AxiosRequest<null>): RouteReturn<AttendanceRateResult> {
+    getAttendanceRate(request: EmptyRequest): RouteReturn<AttendanceRateResponse, [UnauthorizedResponse]> {
         const info = MockServer.parseToken(request);
 
         if (!info) return { code: 401, msg: "请先登录", data: null };
@@ -332,7 +343,7 @@ class MockServer extends MockServerBase {
      * */
     // @ts-ignore
     @route("/statistic/company/monthly-trend", "GET")
-    getMonthlyTrend(request: AxiosRequest<null>): RouteReturn<{ dates: string[]; rates: number[] }> {
+    getMonthlyTrend(request: EmptyRequest): RouteReturn<GetMonthlyTrendResponse, [UnauthorizedResponse]> {
         const info = MockServer.parseToken(request);
 
         if (!info) return { code: 401, msg: "请先登录", data: null };
@@ -364,7 +375,7 @@ class MockServer extends MockServerBase {
      * */
     // @ts-ignore
     @route("/application/pending-approval-count", "GET")
-    getPendingApprovalCount(request: AxiosRequest<null>): RouteReturn<{ count: number }> {
+    getPendingApprovalCount(request: EmptyRequest): RouteReturn<{ count: number }, [UnauthorizedResponse]> {
         const info = MockServer.parseToken(request);
 
         if (!info) return { code: 401, msg: "请先登录", data: null };
@@ -382,7 +393,7 @@ class MockServer extends MockServerBase {
      * */
     // @ts-ignore
     @route("/application/submit", "POST")
-    submitApplication(request: AxiosRequest<SubmitApplicationData>): RouteReturn<any> {
+    applicationCreate(request: ApplicationCreateRequest): RouteReturn<ApplicationCreateResponse, [UnauthorizedResponse]> {
         const userId = this.getCurrentUserId(request);
         if (!userId) return { code: 401, msg: "请先登录", data: null };
 
@@ -397,7 +408,7 @@ class MockServer extends MockServerBase {
         const userApps = this.getUserApplications(userId);
         userApps.unshift(newApp); // 最新的在前
 
-        return { code: 200, msg: "提交成功", data: newApp };
+        return newApp;
     }
 
     /**
@@ -410,13 +421,19 @@ class MockServer extends MockServerBase {
      * */
     // @ts-ignore
     @route("/application/my-applications", "GET")
-    getMyApplications(request: AxiosRequest<null>): RouteReturn<MyApplicationItem[]> {
+    getMyApplications(request: EmptyRequest): RouteReturn<GetApplicationsResponse, [UnauthorizedResponse]> {
         const userId = this.getCurrentUserId(request);
         if (!userId) return { code: 401, msg: "请先登录", data: null };
 
         const userApps = this.getUserApplications(userId);
         // 可选：按创建时间倒序排列
-        return userApps.sort((a, b) => new Date(b.createTime).getTime() - new Date(a.createTime).getTime());
+        return {
+            list: userApps.sort((a, b) => new Date(b.createTime).getTime() - new Date(a.createTime).getTime()),
+            total: userApps.length,
+            page: 1,
+            pageSize: 10,
+            totalPages: 1
+        };
     }
 
     /**
@@ -429,7 +446,7 @@ class MockServer extends MockServerBase {
      * */
     // @ts-ignore
     @route("/application/:appId/cancel", "PUT")
-    cancelApplication(request: AxiosRequest<null>): RouteReturn<any> {
+    cancelApplication(request: EmptyRequest): RouteReturn<any> {
         const userId = this.getCurrentUserId(request);
         if (!userId) return { code: 401, msg: "请先登录", data: null };
 
@@ -439,7 +456,7 @@ class MockServer extends MockServerBase {
 
         if (appIndex !== -1 && userApps[appIndex].status === 0) {
             userApps[appIndex].status = 3; // 已撤销
-            return { code: 200, msg: "撤销成功", data: null };
+            return null;
         }
         return { code: 400, msg: "无法撤销", data: null };
     }
@@ -454,13 +471,7 @@ class MockServer extends MockServerBase {
      * */
     // @ts-ignore
     @route("/application/pending-list", "GET")
-    getPendingApprovalList(request: AxiosRequest<null>): RouteReturn<
-        Array<{
-            appId: number;
-            applicantName: string;
-            appType: number;
-            createTime: string;
-        }>
+    getPendingApprovalList(request: EmptyRequest): RouteReturn<PendingApprovalListResponse, [UnauthorizedResponse]
     > {
         const info = MockServer.parseToken(request);
 
@@ -470,12 +481,44 @@ class MockServer extends MockServerBase {
         const names = ["张三", "李四", "王五", "赵六"];
         const count = Math.floor(Math.random() * 4);
 
-        return Array.from({ length: count }, (_, i) => ({
+        const list = Array.from({ length: count }, (_, i) => ({
             appId: i + 1,
             applicantName: names[Math.floor(Math.random() * names.length)]!,
             appType: Math.floor(Math.random() * 4),
             createTime: new Date(Date.now() - Math.random() * 86400000).toISOString()
         }));
+
+        return {
+            list,
+            total: list.length,
+            page: 1,
+            pageSize: 10,
+            totalPages: 1
+        };
+    }
+
+    /* ==================== 账号相关 ==================== */
+
+    // @ts-ignore
+    @route("/account/list", "GET")
+    getAccountList(request: AccountListRequest): RouteReturn<AccountListResponse, [UnauthorizedResponse]> {
+        const info = MockServer.parseToken(request);
+
+        if (!info) return { code: 401, msg: "请先登录", data: null };
+
+        const params = request.query;
+
+        return {
+            list: this.userList.map(u => {
+                const { passwordHash, salt, ...rest } = u;
+
+                return rest;
+            }),
+            total: this.userList.length,
+            page: params.page,
+            pageSize: params.size,
+            totalPages: Math.ceil(this.userList.length / params.size)
+        };
     }
 
     /* ==================== 打卡相关 ==================== */
@@ -490,7 +533,7 @@ class MockServer extends MockServerBase {
      * */
     // @ts-ignore
     @route("/clock/record", "POST")
-    checkIn(request: AxiosRequest<ClockData>): RouteReturn<boolean> {
+    checkIn(request: ClockRequest): RouteReturn<boolean, [UnauthorizedResponse]> {
         const info = MockServer.parseToken(request);
 
         return info ? true : { code: 401, msg: "请先登录", data: null };
@@ -507,15 +550,19 @@ class MockServer extends MockServerBase {
      * @returns {HttpResponse<null> | LocationInfoResult} 位置信息结果或错误信息
      * */
     // @ts-ignore
-    @route("/location", "POST")
-    getLocation(request: AxiosRequest<number>): RouteReturn<LocationInfoResult> {
+    @route("/location", "GET")
+    getLocation(
+        request: LocationInfoRequest
+    ): RouteReturn<LocationInfoResponse, [UnauthorizedResponse, LocationNotExistsResponse]> {
         const info = MockServer.parseToken(request);
 
         if (!info) return { code: 401, msg: "请先登录", data: null };
 
-        const location = this.locations[request.body.data - 1];
+        const locationId: typeof request.query = parseInt(request.query as unknown as string);
 
-        return location || { code: 404, msg: "位置不存在", data: null };
+        const location = this.locations[locationId - 1];
+
+        return location || { code: 404, msg: "位置信息不存在", data: null };
     }
 
     /**
@@ -528,7 +575,7 @@ class MockServer extends MockServerBase {
      * */
     // @ts-ignore
     @route("/upload", "POST")
-    upload(request: AxiosRequest<FormData>): RouteReturn<string> {
+    upload(request: UploadRequest): RouteReturn<UploadResponse, [UnauthorizedResponse]> {
         const info = MockServer.parseToken(request);
 
         if (!info) return { code: 401, msg: "请先登录", data: null };
@@ -548,16 +595,22 @@ class MockServer extends MockServerBase {
      * */
     // @ts-ignore
     @route("/notices", "GET")
-    getNotices(request: AxiosRequest<null>): RouteReturn<Array<{ id: number; title: string; publishTime: string }>> {
+    getNotices(request: NoticesReqeust): RouteReturn<NoticesResponse, [UnauthorizedResponse]> {
         const info = MockServer.parseToken(request);
 
         if (!info) return { code: 401, msg: "请先登录", data: null };
 
-        return [
-            { id: 1, title: "关于五一劳动节放假安排的通知", publishTime: "2026-04-18" },
-            { id: 2, title: "考勤系统升级维护公告", publishTime: "2026-04-15" },
-            { id: 3, title: "新员工入职培训通知", publishTime: "2026-04-10" }
-        ];
+        return {
+            list: [
+                { id: 1, title: "关于五一劳动节放假安排的通知", publishTime: "2026-04-18" },
+                { id: 2, title: "考勤系统升级维护公告", publishTime: "2026-04-15" },
+                { id: 3, title: "新员工入职培训通知", publishTime: "2026-04-10" }
+            ],
+            total: 3,
+            page: 1,
+            pageSize: 10,
+            totalPages: 1
+        };
     }
 
     /* ==================== 辅助方法 ==================== */
@@ -664,7 +717,7 @@ class MockServer extends MockServerBase {
         return { ...item, state: StatusType.FUTURE };
     }
 
-    private getCurrentUserId(request: AxiosRequest<any>): number | null {
+    private getCurrentUserId(request: HttpRequestWithData<any>): number | null {
         const info = MockServer.parseToken(request);
         return info?.uid ?? null;
     }
@@ -677,7 +730,12 @@ class MockServer extends MockServerBase {
     }
 
     private generateRandomApplication(userId: number, index: number): any {
-        const appTypes = [AppType.LEAVE, AppType.OVERTIME, AppType.FIELD_WORK, AppType.MAKEUP];
+        const appTypes = [
+            ApplicationType.LEAVE,
+            ApplicationType.OVERTIME,
+            ApplicationType.FIELD_WORK,
+            ApplicationType.MAKEUP
+        ];
         const appType = randomChoice(appTypes)!;
         const now = new Date();
         const startTime = randomTodayTime();
@@ -685,7 +743,7 @@ class MockServer extends MockServerBase {
         let extraFields: any = {};
 
         switch (appType) {
-            case AppType.LEAVE:
+            case ApplicationType.LEAVE:
                 extraFields.leaveType = randomEnumByWeightMap(LeaveType, {
                     [LeaveType.ANNUAL]: 5,
                     [LeaveType.SICK]: 3,
@@ -693,13 +751,13 @@ class MockServer extends MockServerBase {
                 });
                 endTime = timeOffset(startTime, 24 * 60 * 60 * 1000 * randomChoice([1, 2, 3])!); // 1-3天
                 break;
-            case AppType.OVERTIME:
+            case ApplicationType.OVERTIME:
                 extraFields.compensation = randomChoice([CompensationType.MONEY, CompensationType.TIME_OFF]);
                 break;
-            case AppType.FIELD_WORK:
+            case ApplicationType.FIELD_WORK:
                 extraFields.fieldworkLocation = `客户现场${Math.floor(Math.random() * 10) + 1}`;
                 break;
-            case AppType.MAKEUP:
+            case ApplicationType.MAKEUP:
                 extraFields.makeupDate = new Date(startTime).toISOString().slice(0, 10);
                 extraFields.makeupPeriod = randomChoice([MakeupPeriod.MORNING, MakeupPeriod.AFTERNOON]);
                 // 补卡申请的开始和结束时间通常相同（某个时间点）

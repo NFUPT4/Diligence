@@ -52,9 +52,14 @@
     import DgPanel from "@/components/DgPanel.vue";
     import { useAsyncState } from "@vueuse/core";
     import { otherApi } from "@/api";
+    import { computed } from "vue";
 
     /* state */
-    const { state: notices } = useAsyncState(otherApi.getNotices, null, { immediate: true });
+    // TODO: 实现通知的分页查询
+    const { state: noticesResult } = useAsyncState(async () => otherApi.getNotices({ page: 1, size: 10 }), null, { immediate: true });
+
+    /* computed */
+    const notices = computed(() => noticesResult.value?.list);
 
     /* methods */
     const LOCAL = (key: string, type: string = "template") => `home.notice.${type}.${key}`;

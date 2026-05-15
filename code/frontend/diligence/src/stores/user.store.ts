@@ -16,7 +16,8 @@
  * @copyrigh-t CC BY-NC-SA 2026. All rights reserved.
  * */
 import { computed, ref, type Ref, type WritableComputedRef } from "vue";
-import type { Nullable, UserInfo } from "@/types/common";
+import type { Nullable } from "@/types/common";
+import type { UserInfo } from "@/types/api";
 import { defineStore } from "pinia";
 
 

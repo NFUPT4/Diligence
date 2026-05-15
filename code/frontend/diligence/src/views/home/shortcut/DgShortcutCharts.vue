@@ -19,13 +19,13 @@
 
         <template #title>
 
-            {{ $t('home.shortcut-charts.template.title') }}
+            {{ $t("home.shortcut-charts.template.title") }}
 
         </template>
 
         <template #desc>
 
-            {{ $t('home.shortcut-charts.template.desc') }}
+            {{ $t("home.shortcut-charts.template.desc") }}
 
         </template>
 
@@ -39,7 +39,7 @@
      * @author edocsitahw
      * @version 1.1
      * @date 2026/04/17 11:06
-     * @desc 主页个人考勤记录快捷入口组件
+     * @desc 主页部门考勤快捷入口组件
      * @copyright CC BY-NC-SA
      * */
     import DgShortcut from "@/views/home/shortcut/DgShortcut.vue";

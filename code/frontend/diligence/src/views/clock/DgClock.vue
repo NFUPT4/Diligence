@@ -164,9 +164,10 @@
      * @copyright CC BY-NC-SA
      * */
     import { ref, computed, watch, onMounted, onUnmounted } from "vue";
-    import type { Nullable, TodayAttendanceStatusItem } from "@/types/common";
+    import type { TodayAttendanceStatusItem } from "@/types/api";
     import useClockStore from "@/stores/clock.store";
     import useCoordStore from "@/stores/coord.store";
+    import type { Nullable } from "@/types/common";
     import { useAsyncState } from "@vueuse/core";
     import { otherApi, clockApi } from "@/api";
     import { ElMessage } from "element-plus";
