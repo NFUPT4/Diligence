@@ -59,18 +59,16 @@ public class InitTestUserRunner implements CommandLineRunner {
      */
     @Override
     public void run(String... args) {
-        // 检查工号是否已存在，避免重复创建
-        if (!employeeRepository.existsByEmpNo("EXP20260001")) {
-            Employee testUser = new Employee();
-            testUser.setEmpNo("EXP20260001");
-            // 密码原文经过哈希后存储，此处是固定哈希值（开发用）
-            testUser.setPasswordHash(passwordEncoder.encode("c4318372f98f4c46ed3a32c16ee4d7a76c832886d887631c0294b3314f34edf1"));  // 密码 Aa123456
-            testUser.setName("测试员工");
-            testUser.setRole(RoleEnum.EMPLOYEE);      // 默认角色为普通员工
-            testUser.setStatus(StatusEnum.ENABLED);    // 账号启用
-            employeeRepository.save(testUser);
-            System.out.println("测试用户创建成功：工号 EXP20260001 / 密码 Aa123456");
-        }
+        // 查找或创建测试用户
+        Employee testUser = employeeRepository.findByEmpNo("EXP20260001").orElse(new Employee());
+        testUser.setEmpNo("EXP20260001");
+        // 每次启动都更新密码为正确的值（确保密码正确）
+        testUser.setPasswordHash(passwordEncoder.encode("Aa123456"));  // 密码 Aa123456
+        testUser.setName("测试员工");
+        testUser.setRole(RoleEnum.EMPLOYEE);      // 默认角色为普通员工
+        testUser.setStatus(StatusEnum.ENABLED);    // 账号启用
+        employeeRepository.save(testUser);
+        System.out.println("测试用户初始化成功：工号 EXP20260001 / 密码 Aa123456");
     }
 
 }
