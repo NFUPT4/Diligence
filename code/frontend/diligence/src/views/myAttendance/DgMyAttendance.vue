@@ -116,7 +116,8 @@
     import DgCalendar from "@/components/DgCalendar.vue";
     import DgPanel from "@/components/DgPanel.vue";
 
-    import type { Nullable, PersonalReportInfo } from "@/types/common";
+    import type { Nullable } from "@/types/common";
+    import type { MonthlyAttendanceDetailInfo } from "@/types/api";
     import { computed, ref, reactive, watch } from "vue";
     import useClockStore from "@/stores/clock.store";
     // import useSizeStore from "@/stores/size.store";
@@ -170,7 +171,7 @@
     /* computed */
 
     const attendanceMap = computed(() => {
-        const map = new Map<string, PersonalReportInfo>();
+        const map = new Map<string, MonthlyAttendanceDetailInfo>();
 
         if (attendances.value) attendances.value.datas.forEach(item => map.set(dateKey(item.date), item));
 
@@ -223,7 +224,7 @@
         return result;
     };
 
-    const calcuClockRate = (info: PersonalReportInfo) => {
+    const calcuClockRate = (info: MonthlyAttendanceDetailInfo) => {
         const statis = clockStore.statisticalDaily(info.status);
 
         if (statis.total === 0 || statis.past === 0) return "--";

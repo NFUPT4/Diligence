@@ -8,7 +8,9 @@
   -->
 
 <template>
-    <div class="dg-float-input dfi">
+    <div
+        class="dg-float-input dfi"
+        v-bind="attrs.root">
         <label
             v-bind="{ for: $attrs.id as Optional<string> }"
             class="dfi-label">
@@ -18,7 +20,7 @@
         </label>
 
         <el-input
-            v-bind="$attrs"
+            v-bind="attrs.input"
             placeholder=" ">
             <template
                 v-for="(_, slotName) in $slots"
@@ -41,8 +43,27 @@
      * @desc 标签浮动输入框组件
      * @copyright CC BY-NC-SA
      * */
-
     import { Optional } from "@/types/common";
+    import { computed, useAttrs } from "vue";
+
+    interface Attrs {
+        root: Record<string, any>;
+        input: Record<string, any>;
+    }
+
+    const rawAttrs = useAttrs();
+
+    const attrs = computed<Attrs>(() => {
+        const result: Attrs = { root: {}, input: {} };
+
+        for (const key in rawAttrs) {
+            console.log(key, rawAttrs[key]);
+            if (key.startsWith("dg-")) result.root[key.slice(3)] = rawAttrs[key];
+            else result.input[key] = rawAttrs[key];
+        }
+
+        return result;
+    });
 
     defineOptions({
         inheritAttrs: false

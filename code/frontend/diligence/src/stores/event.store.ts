@@ -15,11 +15,11 @@
  * @desc 事件统一管理
  * @copyright CC BY-NC-SA 2026. All rights reserved.
  * */
-import { defineStore } from "pinia";
-import type { Optional } from "@/types/common";
-import { reactive } from "vue";
 import { DG_EVENT_STORE_FUNC_KEY } from "@/utils/constant";
+import type { Optional } from "@/types/common";
 import { getFunctionUniqueId } from "@/utils";
+import { defineStore } from "pinia";
+import { reactive } from "vue";
 
 type FuncParamType = Parameters<typeof window.addEventListener>;
 export type ArgsType = [FuncParamType[1], Optional<EventTarget>];
