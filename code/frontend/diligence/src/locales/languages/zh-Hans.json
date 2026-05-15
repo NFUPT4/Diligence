@@ -16,7 +16,8 @@
             "my-attendance": "我的考勤",
             "data-view": "数据查看",
             "system-management": "系统管理",
-            "attendance-application": "考勤申请"
+            "attendance-application": "考勤申请",
+            "employee-management": "员工管理"
         },
         "year": "年",
         "month": "月",
@@ -183,9 +184,12 @@
         },
         "shortcut-organization": {
             "template": {
-                "title": "组织架构",
-                "desc": "部门/岗位管理"
+                "desc": "部门管理",
+                "title": "组织架构"
             }
+        },
+        "shortcut-employee-management": {
+            "template": { "title": "岗位管理", "desc": "岗位管理" }
         },
         "trend": {
             "template": {
@@ -273,6 +277,24 @@
             "fetch-failed": "获取申请记录失败",
             "upload-success": "上传成功",
             "upload-failed": "上传失败"
+        }
+    },
+    "employee-management": {
+        "template": {
+            "title": "员工账号管理",
+            "emplist": "员工账号列表",
+            "employees-count": "共{count}人",
+            "table-keys": {
+                "empNo": "员工号",
+                "name": "姓名",
+                "role": "角色",
+                "deptName": "部门",
+                "operation": "操作"
+            },
+            "edit-employee": "编辑员工",
+            "cancel": "取消",
+            "save": "保存",
+            "add-employee": "新增员工"
         }
     }
 }

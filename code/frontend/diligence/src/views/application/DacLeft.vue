@@ -47,7 +47,7 @@
             <div class="dac-form-dynamic">
                 <!-- 请假类型字段 -->
                 <el-form-item
-                    v-if="form.type === AppType.LEAVE"
+                    v-if="form.type === ApplicationType.LEAVE"
                     :label="$t(LOCAL('leave-type'))"
                     prop="leaveType">
                     <dg-select v-model="form.leaveType">
@@ -61,7 +61,7 @@
 
                 <!-- 加班补偿字段 -->
                 <el-form-item
-                    v-if="form.type === AppType.OVERTIME"
+                    v-if="form.type === ApplicationType.OVERTIME"
                     :label="$t(LOCAL('compensation'))"
                     prop="compensation">
                     <dg-select v-model="form.compensation">
@@ -75,7 +75,7 @@
 
                 <!-- 外勤地点字段 -->
                 <el-form-item
-                    v-if="form.type === AppType.FIELD_WORK"
+                    v-if="form.type === ApplicationType.FIELD_WORK"
                     :label="$t(LOCAL('fieldwork-location'))"
                     prop="fieldworkLocation">
                     <dg-float-input
@@ -85,7 +85,7 @@
                 </el-form-item>
 
                 <!-- 补卡字段 -->
-                <template v-if="form.type === AppType.MAKEUP">
+                <template v-if="form.type === ApplicationType.MAKEUP">
                     <el-form-item
                         :label="$t(LOCAL('makeup-date'))"
                         prop="makeupDate">
@@ -198,14 +198,15 @@
     import DgSelect from "@/components/DgSelect.vue";
     import DgPanel from "@/components/DgPanel.vue";
 
-    import { AppType, LeaveType, CompensationType, MakeupPeriod, SubmitApplicationData } from "@/types/common";
+    import { ApplicationType, LeaveType, CompensationType, MakeupPeriod } from "@/types/common";
+    import type { ApplicationCreateData } from "@/types/api";
     import {
-        ElMessage,
-        FormInstance,
+        UploadRequestOptions,
         type FormRules,
-        UploadFile,
+        FormInstance,
         UploadProps,
-        UploadRequestOptions
+        UploadFile,
+        ElMessage
     } from "element-plus";
     import { applicationApi, otherApi } from "@/api";
     import { reactive, computed, ref } from "vue";
@@ -221,8 +222,8 @@
     const submitting = ref(false);
 
     // 表单数据
-    const form = reactive<SubmitApplicationData>({
-        type: AppType.LEAVE,
+    const form = reactive<ApplicationCreateData>({
+        type: ApplicationType.LEAVE,
         leaveType: LeaveType.ANNUAL,
         compensation: undefined,
         fieldworkLocation: "",
@@ -285,10 +286,10 @@
 
     /* computed */
     const typeOptions = computed(() => [
-        { label: t(LOCAL("type-leave")), value: AppType.LEAVE },
-        { label: t(LOCAL("type-overtime")), value: AppType.OVERTIME },
-        { label: t(LOCAL("type-fieldwork")), value: AppType.FIELD_WORK },
-        { label: t(LOCAL("type-makeup")), value: AppType.MAKEUP }
+        { label: t(LOCAL("type-leave")), value: ApplicationType.LEAVE },
+        { label: t(LOCAL("type-overtime")), value: ApplicationType.OVERTIME },
+        { label: t(LOCAL("type-fieldwork")), value: ApplicationType.FIELD_WORK },
+        { label: t(LOCAL("type-makeup")), value: ApplicationType.MAKEUP }
     ]);
 
     const leaveOptions = computed(() => [

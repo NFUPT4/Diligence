@@ -8,10 +8,10 @@
   -->
 
 <template>
-
-    <div class="dg-select ds">
-
-        <el-select v-bind="$attrs">
+    <div
+        class="dg-select ds"
+        v-bind="attrs.root">
+        <el-select v-bind="attrs.input">
             <template
                 v-for="(_, slotName) in $slots"
                 :key="slotName"
@@ -21,9 +21,7 @@
                     v-bind="slotProps" />
             </template>
         </el-select>
-
     </div>
-
 </template>
 
 <script lang="ts" setup>
@@ -35,7 +33,28 @@
      * @desc
      * @copyright CC BY-NC-SA
      * */
-    import { ElSelect } from "element-plus";
+    import { computed, useAttrs } from "vue";
+
+    interface Attrs {
+        root: Record<string, any>;
+        input: Record<string, any>;
+    }
+
+    const rawAttrs = useAttrs();
+
+    const attrs = computed<Attrs>(() => {
+        const result: Attrs = { root: {}, input: {} };
+
+        for (const key in rawAttrs)
+            if (key.startsWith("dg-")) result.root[key.slice(3)] = rawAttrs[key];
+            else result.input[key] = rawAttrs[key];
+
+        return result;
+    });
+
+    defineOptions({
+        inheritAttrs: false
+    });
 </script>
 
 <style lang="sass" scoped>

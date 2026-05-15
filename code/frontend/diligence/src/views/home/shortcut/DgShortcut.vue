@@ -11,19 +11,21 @@
     <div class="dg-home-shortcut dhs">
 
         <!-- 图标 -->
-        <div class="dhs-icon">
+        <div v-if="$slots.icon" class="dhs-icon">
             <slot name="icon" />
         </div>
 
         <!-- 标题 -->
-        <h4 class="dhs-title">
+        <h4 v-if="$slots.title" class="dhs-title">
             <slot name="title" />
         </h4>
 
         <!-- 内容 -->
-        <small class="dhs-desc">
+        <small v-if="$slots.desc" class="dhs-desc">
             <slot name="desc" />
         </small>
+
+        <slot />
     </div>
 </template>
 

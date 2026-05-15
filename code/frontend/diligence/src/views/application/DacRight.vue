@@ -36,10 +36,10 @@
             <div class="dac-record-info">
                 <p class="dac-record-title">
                     {{ getAppTypeName(item.appType) }}
-                    <span v-if="item.appType === AppType.LEAVE && item.leaveType">
+                    <span v-if="item.appType === ApplicationType.LEAVE && item.leaveType">
                         · {{ getLeaveTypeName(item.leaveType) }}
                     </span>
-                    <span v-else-if="item.appType === AppType.OVERTIME && item.compensation">
+                    <span v-else-if="item.appType === ApplicationType.OVERTIME && item.compensation">
                         · {{ getCompensationName(item.compensation) }}
                     </span>
                 </p>
@@ -91,7 +91,7 @@
      * 1. 完善查看全部逻辑
      * 2. 实现相关mock逻辑
      * */
-    import { AppType, LeaveType, CompensationType, ApplicationStatus } from "@/types/common";
+    import { ApplicationType, LeaveType, CompensationType, ApplicationStatus } from "@/types/common";
     import { ElMessage, ElMessageBox } from "element-plus";
     import DgPanel from "@/components/DgPanel.vue";
     import { applicationApi } from "@/api";
@@ -128,12 +128,12 @@
     };
 
     // 获取申请类型名称
-    const getAppTypeName = (type: AppType) => {
-        const map: Record<AppType, string> = {
-            [AppType.LEAVE]: t(LOCAL("type-leave")),
-            [AppType.OVERTIME]: t(LOCAL("type-overtime")),
-            [AppType.FIELD_WORK]: t(LOCAL("type-fieldwork")),
-            [AppType.MAKEUP]: t(LOCAL("type-makeup"))
+    const getAppTypeName = (type: ApplicationType) => {
+        const map: Record<ApplicationType, string> = {
+            [ApplicationType.LEAVE]: t(LOCAL("type-leave")),
+            [ApplicationType.OVERTIME]: t(LOCAL("type-overtime")),
+            [ApplicationType.FIELD_WORK]: t(LOCAL("type-fieldwork")),
+            [ApplicationType.MAKEUP]: t(LOCAL("type-makeup"))
         };
         return map[type] || "";
     };
