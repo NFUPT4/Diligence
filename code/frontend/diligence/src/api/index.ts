@@ -152,8 +152,11 @@ export namespace applicationApi {
         return await http.get<PendingApprovalListResult>("/application/pending-list", { params: query });
     }
 
-}
+    export async function approve(appId: number, data: { approved: boolean; reason?: string }) {
+        return await http.put(`/application/${appId}/approve`, { data });
+    }
 
+}
 
 // eslint-disable-next-line @typescript-eslint/no-namespace
 export namespace accountApi {
