@@ -80,9 +80,14 @@
     import DgPanel from "@/components/DgPanel.vue";
     import { useAsyncState } from "@vueuse/core";
     import { applicationApi } from "@/api";
+    import { computed } from "vue";
 
     /* state */
-    const { state: approvalList } = useAsyncState(applicationApi.getPendingApprovalList, null, { immediate: true });
+    // TODO: 实现待审批列表的分页查询
+    const { state: approvalListResult } = useAsyncState(async () => applicationApi.getPendingApprovalList({ page: 1, size: 10 }), null, { immediate: true });
+
+    /* computed */
+    const approvalList = computed(() => approvalListResult.value?.list);
 
     /* methods */
 

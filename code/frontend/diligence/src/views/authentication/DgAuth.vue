@@ -30,7 +30,7 @@
                     <el-form-item prop="empNo">
                         <dg-float-input
                             data-testid="username-input"
-                            class="da-main-left-form-item"
+                            dg-class="da-main-left-form-item"
                             :placeholder="$t(LOCAL('input-emp'))"
                             autocomplete="on"
                             v-model="formRawInfo.empNo" />
@@ -39,7 +39,7 @@
                     <!-- 密码 -->
                     <el-form-item prop="password">
                         <dg-float-input
-                            class="da-main-left-form-item"
+                            dg-class="da-main-left-form-item"
                             type="password"
                             data-testid="password-input"
                             :placeholder="$t(LOCAL('input-pwd'))"

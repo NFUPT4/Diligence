@@ -15,8 +15,9 @@
  * @desc 打卡相关的状态管理
  * @copyrigh-t CC BY-NC-SA 2026. All rights reserved.
  * */
-import type { Nullable, TodayAttendanceStatusItem } from "@/types/common";
+import type { TodayAttendanceStatusItem } from "@/types/api";
 import { type ComputedRef, computed } from "vue";
+import type { Nullable } from "@/types/common";
 import { useAsyncState } from "@vueuse/core";
 import { StatusType } from "@/types/common";
 import { defineStore } from 'pinia';

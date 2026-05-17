@@ -44,11 +44,17 @@ function isHttpResponse<T>(obj: any): obj is HttpResponse<T extends { data: infe
 
 function unifiedResponse<This, Args extends any[], R = any>(fn: (this: This, ...args: Args) => R) {
     return function getFunc(this: This, ...args: Args) {
-        const result = fn.apply(this, args);
+        try {
+            const result = fn.apply(this, args);
 
-        if (isHttpResponse<{ data: R }>(result)) return result;
+            if (isHttpResponse<{ data: R }>(result)) return result;
 
-        return httpResponse<R>(result);
+            return httpResponse<R>(result);
+        } catch (error) {
+            console.error(error);
+
+            return httpResponse<null>(null, 500, "Internal Server Error");
+        }
     };
 }
 
