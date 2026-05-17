@@ -43,7 +43,9 @@ import type {
     ApplicationCreateResult,
     GetMonthlyTrendResult,
     NoticesQuery,
-    PendingApprovalListQuery
+    PendingApprovalListQuery,
+    LocationListQuery,
+    LocationListResult
 } from "@/types/api";
 
 
@@ -172,6 +174,10 @@ export namespace otherApi {
 
     export async function getLocation(query: LocationInfoQuery): Promise<LocationInfoResult> {
         return await http.post<LocationInfoResult>("/location", { params: query });
+    }
+
+    export async function getLocationList(query: LocationListQuery): Promise<LocationListResult> {
+        return await http.get<LocationListResult>("/location-list", { params: query });
     }
 
     export async function getNotices(query: NoticesQuery) {

@@ -62,7 +62,7 @@ import type {
     HttpRequest,
     HttpRequestWithData,
     PendingApprovalListResponse,
-    GetMonthlyTrendResponse
+    GetMonthlyTrendResponse, LocationListResult, LocationListResponse
 } from "@/types/api";
 import type { Nullable } from "@/types/common";
 
@@ -563,6 +563,22 @@ class MockServer extends MockServerBase {
         const location = this.locations[locationId - 1];
 
         return location || { code: 404, msg: "位置信息不存在", data: null };
+    }
+
+    // @ts-ignore
+    @route("/location-list", "GET")
+    getLocationList(request: LocationListResult): RouteReturn<LocationListResponse, [UnauthorizedResponse]> {
+        const info = MockServer.parseToken(request);
+
+        if (!info) return { code: 401, msg: "请先登录", data: null };
+
+        return {
+            list: this.locations,
+            total: this.locations.length,
+            page: 1,
+            pageSize: 10,
+            totalPages: 1
+        }
     }
 
     /**
