@@ -27,6 +27,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/v1/statistic")
@@ -65,21 +66,18 @@ public class StatisticController {
 
         int totalWorkDays = calculateWorkDays(currentMonth);
 
-        BigDecimal attendanceRate = BigDecimal.ZERO;
+        BigDecimal personalRate = BigDecimal.ZERO;
         if (totalWorkDays > 0) {
-            attendanceRate = BigDecimal.valueOf(validAttendanceDays)
+            personalRate = BigDecimal.valueOf(validAttendanceDays)
                     .divide(BigDecimal.valueOf(totalWorkDays), 4, RoundingMode.HALF_UP)
                     .multiply(BigDecimal.valueOf(100));
         }
 
+        BigDecimal deptAvgRate = calculateDeptAvgRate(employee.getDepartment(), startDate, endDate, totalWorkDays);
+
         Map<String, Object> result = new HashMap<>();
-        result.put("employeeId", employee.getEmployeeId());
-        result.put("empNo", employee.getEmpNo());
-        result.put("name", employee.getName());
-        result.put("month", currentMonth.toString());
-        result.put("validAttendanceDays", validAttendanceDays);
-        result.put("totalWorkDays", totalWorkDays);
-        result.put("attendanceRate", attendanceRate.setScale(2, RoundingMode.HALF_UP));
+        result.put("personalRate", personalRate.setScale(2, RoundingMode.HALF_UP));
+        result.put("deptAvgRate", deptAvgRate.setScale(2, RoundingMode.HALF_UP));
 
         return HttpResponse.success(result);
     }
@@ -96,5 +94,15 @@ public class StatisticController {
             }
         }
         return workDays;
+    }
+
+    private BigDecimal calculateDeptAvgRate(org.nfupt4.diligence.repository.entry.Department department, 
+                                            LocalDate startDate, LocalDate endDate, int totalWorkDays) {
+        if (department == null) {
+            return BigDecimal.ZERO;
+        }
+        
+        return clockRecordRepository.calculateDeptAttendanceRate(department.getDeptId(), startDate, endDate, totalWorkDays)
+                .orElse(BigDecimal.ZERO);
     }
 }
