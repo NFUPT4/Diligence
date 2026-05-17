@@ -17,7 +17,8 @@
             "data-view": "数据查看",
             "system-management": "系统管理",
             "attendance-application": "考勤申请",
-            "employee-management": "员工管理"
+            "employee-management": "员工管理",
+            "rule-config": "规则配置"
         },
         "year": "年",
         "month": "月",
@@ -295,6 +296,29 @@
             "cancel": "取消",
             "save": "保存",
             "add-employee": "新增员工"
+        }
+    },
+    "rule-config": {
+        "template": {
+            "title": "考勤规则配置",
+            "location-management": "打卡地点管理",
+            "group-management": "考勤组管理",
+            "rule-management": "考勤规则管理",
+            "location-list": "打卡地点列表",
+            "group-list": "考勤组列表",
+            "rule-list": "考勤规则列表",
+            "add-location": "新增地点",
+            "add-group": "新增考勤组",
+            "add-rule": "新增规则",
+            "location-keys": {
+                "name": "地点名称",
+                "address": "详细地址",
+                "longitude": "经度",
+                "latitude": "纬度",
+                "radius": "允许半径",
+                "state": "状态",
+                "operation": "操作"
+            }
         }
     }
 }
