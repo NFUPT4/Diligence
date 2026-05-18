@@ -63,8 +63,8 @@ public class InitTestUserRunner implements CommandLineRunner {
         Employee testUser = employeeRepository.findByEmpNo("EXP20260001").orElse(new Employee());
         testUser.setEmpNo("EXP20260001");
         // 每次启动都更新密码为正确的值（确保密码正确）
-        testUser.setPasswordHash(passwordEncoder.encode("c4318372f98f4c46ed3a32c16ee4d7a76c832886d887631c0294b3314f34edf1"));  // 密码 Aa123456
-        testUser.setName("测试员工");//c4318372f98f4c46ed3a32c16ee4d7a76c832886d887631c0294b3314f34edf1
+        testUser.setPasswordHash(passwordEncoder.encode("Aa123456"));  // 密码 Aa123456
+        testUser.setName("测试员工");
         testUser.setRole(RoleEnum.EMPLOYEE);      // 默认角色为普通员工
         testUser.setStatus(StatusEnum.ENABLED);    // 账号启用
         employeeRepository.save(testUser);

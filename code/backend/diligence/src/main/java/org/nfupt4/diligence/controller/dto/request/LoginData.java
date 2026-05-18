@@ -33,6 +33,6 @@ public class LoginData {
     private String empNo;
 
     @NotBlank(message = "密码不能为空")
-    private String passwordHash;
+    private String password;
 
 }
