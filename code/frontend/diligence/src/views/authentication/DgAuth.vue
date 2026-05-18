@@ -206,7 +206,7 @@
                 await authStore
                     .login({
                         empNo: formRawInfo.empNo,
-                        passwordHash: await hash(formRawInfo.password) // 加密密码，避免明文传输
+                        password: formRawInfo.password
                     })
                     .then(() => router.push("/")) // 登录成功，跳转到主页
                     .catch(() => ElMessage({ message: t(LOCAL("login-failed-check-emp-pwd")), type: "error" })); // 登录失败，提示错误信息

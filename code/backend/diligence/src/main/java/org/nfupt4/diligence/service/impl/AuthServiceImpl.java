@@ -74,7 +74,7 @@ public class AuthServiceImpl implements AuthService {
             throw new BusinessException(403, "账号已被禁用");
 
         // 3. 密码比对
-        if (!passwordEncoder.matches(loginData.getPasswordHash(), employee.getPasswordHash()))
+        if (!passwordEncoder.matches(loginData.getPassword(), employee.getPasswordHash()))
             throw new BusinessException(401, "工号或密码错误");
 
         // 4. 生成 JWT
