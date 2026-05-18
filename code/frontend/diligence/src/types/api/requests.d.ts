@@ -58,11 +58,11 @@ export type EmptyRequest = HttpRequest<null>;
  * @summary 登录请求参数接口
  *
  * @property {string} empNo 员工工号
- * @property {string} passwordHash 密码哈希值
+ * @property {string} password 密码明文
  * */
 export interface LoginData {
     empNo: string;
-    passwordHash: string;
+    password: string;
 }
 
 export type LoginRequest = HttpRequestWithData<LoginData>;
