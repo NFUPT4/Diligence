@@ -65,6 +65,7 @@ import type {
     GetMonthlyTrendResponse, LocationListResult, LocationListResponse
 } from "@/types/api";
 import type { Nullable } from "@/types/common";
+import { AppDataSource } from "@/mock/dataSource";
 
 interface DbUserInfo extends UserInfo {
     passwordHash: string;

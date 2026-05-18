@@ -42,10 +42,10 @@ function isHttpResponse<T>(obj: any): obj is HttpResponse<T extends { data: infe
     return typeof obj === "object" && obj !== null && "code" in obj && "msg" in obj && "data" in obj;
 }
 
-function unifiedResponse<This, Args extends any[], R = any>(fn: (this: This, ...args: Args) => R) {
-    return function getFunc(this: This, ...args: Args) {
+async function unifiedResponse<This, Args extends any[], R = any>(fn: (this: This, ...args: Args) => R) {
+    return async function getFunc(this: This, ...args: Args) {
         try {
-            const result = fn.apply(this, args);
+            const result = await fn.apply(this, args);
 
             if (isHttpResponse<{ data: R }>(result)) return result;
 
