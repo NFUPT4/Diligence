@@ -179,12 +179,36 @@ export namespace otherApi {
         return await http.post<LocationInfoResult>("/location", { params: query });
     }
 
-    export async function getLocationList(query: LocationListQuery): Promise<LocationListResult> {
-        return await http.get<LocationListResult>("/location-list", { params: query });
-    }
-
     export async function getNotices(query: NoticesQuery) {
         return await http.get<NoticesResult>("/notices", { params: query });
     }
 
+}
+
+export namespace locationApi {
+    export async function getList(params: { page: number; size: number }) {
+        return await http.get<PaginatedResult<any>>("/admin/locations", { params });
+    }
+    export async function create(data: any) { return await http.post("/admin/locations", { data }); }
+    export async function update(id: number, data: any) { return await http.put(`/admin/locations/${id}`, { data }); }
+    export async function delete_(id: number) { return await http.del(`/admin/locations/${id}`); }
+}
+
+export namespace groupApi {
+    export async function getList(params: { page: number; size: number }) {
+        return await http.get<PaginatedResult<any>>("/admin/groups", { params });
+    }
+    export async function create(data: any) { return await http.post("/admin/groups", { data }); }
+    export async function update(id: number, data: any) { return await http.put(`/admin/groups/${id}`, { data }); }
+    export async function delete_(id: number) { return await http.del(`/admin/groups/${id}`); }
+}
+
+export namespace ruleApi {
+    export async function getList(params: { page: number; size: number }) {
+        return await http.get<PaginatedResult<any>>("/admin/rules", { params });
+    }
+    export async function getDetail(id: number) { return await http.get(`/admin/rules/${id}`); }
+    export async function create(data: any) { return await http.post("/admin/rules", { data }); }
+    export async function update(id: number, data: any) { return await http.put(`/admin/rules/${id}`, { data }); }
+    export async function delete_(id: number) { return await http.del(`/admin/rules/${id}`); }
 }
