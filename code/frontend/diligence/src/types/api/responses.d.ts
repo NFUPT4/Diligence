@@ -184,6 +184,10 @@ export type LocationInfoResult = LocationInfo;
 
 export type LocationInfoResponse = HttpResponse<LocationInfoResult>;
 
+export type LocationListResult = PaginatedResult<LocationInfo>;
+
+export type LocationListResponse = HttpResponse<LocationListResult>;
+
 export type UploadResult = string;
 
 export type UploadResponse = HttpResponse<UploadResult>;

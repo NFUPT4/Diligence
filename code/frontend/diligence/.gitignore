@@ -15,6 +15,7 @@ coverage
 *.local
 .idea/
 **/.idea/
+*/.idea/
 
 # Editor directories and files
 .vscode/*

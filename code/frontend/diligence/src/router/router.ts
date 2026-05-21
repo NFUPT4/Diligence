@@ -51,6 +51,12 @@ const router = createRouter({
             name: "application-approve",
             component: () => import("@/views/application/DgApprovalPage.vue"),
             meta: { requiresAuth: true }
+        },
+        {
+            path: "/rule-config",
+            name: "rule-config",
+            component: () => import(/* webpackPrefetch: true */ "@/views/clockRuleConfig/DgClockRuleConfig.vue"),
+            meta: { requiresAuth: true }
         }
     ]
 });
@@ -74,7 +80,7 @@ router.beforeEach(async (to, from) => {
                     .catch(err => {
                         console.error(err);
 
-                        return '/auth';
+                        return "/auth";
                     });
 
             return true;
