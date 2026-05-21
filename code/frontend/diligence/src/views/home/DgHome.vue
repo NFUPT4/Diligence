@@ -121,7 +121,7 @@
                     <dg-shortcut-orgnization class="dh-main-content-shortcuts-item" />
 
                     <!-- 员工岗位管理 -->
-                    <dg-shortcut-employee class="dh-main-content-shortcuts-item" />
+                    <dg-shortcut-employee v-if="userInfo.role === RoleType.ADMIN" class="dh-main-content-shortcuts-item" />
                 </div>
 
                 <!-- 月度考勤趋势 -->
@@ -179,6 +179,7 @@
     import DgAttendanceStatus from "@/views/home/statistics/DgAttendanceStatus.vue";
     import DgPendingApproval from "@/views/home/statistics/DgPendingApproval.vue";
     import DgShortcutApproval from "@/views/home/shortcut/DgShortcutApproval.vue";
+    import DgShortcutEmployee from "@/views/home/shortcut/DgShortcutEmployee.vue";
     import DgAttendanceRate from "@/views/home/statistics/DgAttendanceRate.vue";
     import DgShortcutRecord from "@/views/home/shortcut/DgShortcutRecord.vue";
     import DgShortcutCharts from "@/views/home/shortcut/DgShortcutCharts.vue";
@@ -191,10 +192,10 @@
 
     import useAuthStore from "@/stores/auth.store";
     import useUserStore from "@/stores/user.store";
-    import { storeToRefs } from "pinia";
+    import { RoleType } from "@/types/common";
     import router from "@/router/router";
+    import { storeToRefs } from "pinia";
     import { ref } from "vue";
-    import DgShortcutEmployee from "@/views/home/shortcut/DgShortcutEmployee.vue";
 
     /* state */
     const { userInfo } = storeToRefs(useUserStore());
