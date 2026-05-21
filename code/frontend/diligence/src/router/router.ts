@@ -45,6 +45,12 @@ const router = createRouter({
             name: "employee-management",
             component: () => import(/* webpackPrefetch: true */ "@/views/employeeManagment/DgEmployeeManagment.vue"),
             meta: { requiresAuth: true }
+        },
+        {
+            path: "/application-approve",
+            name: "application-approve",
+            component: () => import("@/views/application/DgApprovalPage.vue"),
+            meta: { requiresAuth: true }
         }
     ]
 });

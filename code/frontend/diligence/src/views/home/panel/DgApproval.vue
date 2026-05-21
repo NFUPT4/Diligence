@@ -43,9 +43,12 @@
                         <p class="dha-list-item-info-brief">{{ item.applicantName }} · {{ item.appType }}</p>
                         <small class="dha-list-item-info-desc">{{ item.createTime }}</small>
                     </div>
-                    <div class="dha-list-item-btn">
+                    <router-link
+                        :to="`/application/approve?appId=${item.appId}`"
+                        class="dha-list-item-btn"
+                        style="text-decoration: none; cursor: pointer">
                         {{ $t(LOCAL("approve")) }}
-                    </div>
+                    </router-link>
                 </div>
             </div>
 
@@ -59,9 +62,11 @@
             <!-- 加载更多 -->
             <!-- TODO: 判断是否需要显示加载更多 -->
             <div style="margin-top: 16px; text-align: right">
-                <span style="font-size: 0.75rem; color: var(--primary-color)"
+                <router-link
+                    to="/application/approve"
+                    style="font-size: 0.75rem; color: var(--primary-color); text-decoration: none; cursor: pointer"
                     >查看全部 <i class="fas fa-arrow-right"></i
-                ></span>
+                ></router-link>
             </div>
         </template>
     </dg-panel>
@@ -84,7 +89,11 @@
 
     /* state */
     // TODO: 实现待审批列表的分页查询
-    const { state: approvalListResult } = useAsyncState(async () => applicationApi.getPendingApprovalList({ page: 1, size: 10 }), null, { immediate: true });
+    const { state: approvalListResult } = useAsyncState(
+        async () => applicationApi.getPendingApprovalList({ page: 1, size: 10 }),
+        null,
+        { immediate: true }
+    );
 
     /* computed */
     const approvalList = computed(() => approvalListResult.value?.list);
