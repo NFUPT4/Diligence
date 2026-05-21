@@ -9,7 +9,7 @@
 
 <template>
 
-    <dg-shortcut @click="router.push('/application-create')">
+    <dg-shortcut @click="router.push(userInfo.role === RoleType.LEADER ? '/application-approve' : '/application-create')">
 
         <template #icon>
 
@@ -44,7 +44,12 @@
      * */
     import DgShortcut from "@/views/home/shortcut/DgShortcut.vue";
 
+    import useUserStore from "@/stores/user.store";
+    import { RoleType } from "@/types/common";
     import router from "@/router/router";
+    import { storeToRefs } from "pinia";
+
+    const { userInfo } = storeToRefs(useUserStore());
 </script>
 
 <style lang="sass" scoped></style>
