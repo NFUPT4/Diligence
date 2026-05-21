@@ -79,7 +79,7 @@
         min-height: 100%
         width: 100%
         align-items: center
-        background: #f1f5f9
+        background: var(--clock-status-bg)
 
         &-container
             height: 100%
@@ -113,5 +113,4 @@
 
                 +mobile()
                     grid-template-columns: 1fr
-
 </style>

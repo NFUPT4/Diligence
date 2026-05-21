@@ -310,17 +310,26 @@ class MockServer extends MockServerBase {
 
         if (!currentUser) return { count: 0 };
 
-        let whereCondition = {};
+        let whereCondition: any = { status: ApplicationStatus.PENDING };
 
-        if (currentUser.role === RoleType.ADMIN)
-            // 管理员可查看所有待审批
-            whereCondition = { status: ApplicationStatus.PENDING };
-        else if (currentUser.role === RoleType.LEADER)
-            // 部门主管查看本部门员工申请
-            whereCondition = { status: ApplicationStatus.PENDING, department: { deptId: currentUser.deptId } };
-        else return { count: 0 };
+        if (currentUser.role === RoleType.ADMIN) {
+            // 管理员查看所有
+        } else if (currentUser.role === RoleType.LEADER || currentUser.role === RoleType.HR) {
+            // 部门负责人/HR 只能查看本部门员工的申请
+            whereCondition = {
+                status: ApplicationStatus.PENDING,
+                employee: {
+                    department: { deptId: currentUser.deptId }
+                }
+            };
+        } else {
+            return { count: 0 };
+        }
 
-        const count = await applicationRepo.count({ where: whereCondition, relations: ["employee"] });
+        const count = await applicationRepo.count({
+            where: whereCondition,
+            relations: ["employee", "employee.department"]
+        });
 
         return { count };
     }

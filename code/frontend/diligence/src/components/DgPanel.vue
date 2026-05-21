@@ -38,7 +38,7 @@
     .dp
 
         &:deep()
-            background: white
+            background: var(--bg-card)
             border-radius: var(--card-radius)
             border: 1px solid var(--border-light)
             box-shadow: var(--shadow-sm)

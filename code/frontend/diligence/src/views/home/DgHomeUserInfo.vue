@@ -79,7 +79,7 @@
 
     .dhu
 
-        background: rgba(255, 255, 255, 0.9)
+        background: var(--user-bg)
         backdrop-filter: blur(4px)
         border-radius: 24px
         border: 1px solid var(--border-light)
