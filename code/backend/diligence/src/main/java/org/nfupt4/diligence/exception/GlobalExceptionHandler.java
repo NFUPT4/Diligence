@@ -10,6 +10,7 @@ package org.nfupt4.diligence.exception;
 import org.nfupt4.diligence.common.HttpResponse;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import lombok.extern.slf4j.Slf4j;
 
 @RestControllerAdvice
@@ -20,5 +21,15 @@ public class GlobalExceptionHandler {
     public HttpResponse<Void> handleBusinessException(BusinessException e) {
         log.warn("Business exception: code={}, message={}", e.getCode(), e.getMessage());
         return HttpResponse.error(e.getCode(), e.getMessage());
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public HttpResponse<Void> handleValidationException(MethodArgumentNotValidException e) {
+        String message = e.getBindingResult().getFieldErrors().stream()
+                .map(error -> error.getField() + ": " + error.getDefaultMessage())
+                .findFirst()
+                .orElse("参数校验失败");
+        log.warn("Validation exception: {}", message);
+        return HttpResponse.error(400, message);
     }
 }

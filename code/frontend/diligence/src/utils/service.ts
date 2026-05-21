@@ -16,8 +16,9 @@
  * @copyrigh-t CC BY-NC-SA 2026. All rights reserved.
  * */
 import type { AxiosInstance, AxiosRequestConfig, AxiosResponse, InternalAxiosRequestConfig } from "axios";
-import type { Nullable, HttpResponse } from "@/types/common";
+import type { HttpResponse } from "@/types/api";
 import { DG_TOKEN_KEY } from "@/utils/constant";
+import type { Nullable } from "@/types/common";
 import axios from "axios";
 
 

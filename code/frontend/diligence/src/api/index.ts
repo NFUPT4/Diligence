@@ -16,36 +16,35 @@
  * @copyright CC BY-NC-SA 2026. All rights reserved.
  * */
 import type { AxiosProgressEvent } from "axios";
-import { StatusType } from "@/types/common";
+import { ClockStateType, StatusType } from "@/types/common";
 import { http } from "@/utils/service";
 import type {
     RawMonthlyAttendanceDetailResult,
     RawTodayAttendanceStatusResult,
     MonthlyAttendanceDetailResult,
+    MonthlyAttendanceDetailQuery,
+    TodayAttendanceStatusResult,
+    PendingApprovalListResult,
+    PendingApprovalListQuery,
+    ApplicationCreateResult,
+    GetMonthlyTrendResult,
+    ApplicationCreateData,
+    GetApplicationsResult,
     AttendanceRateResult,
     FetchUserInfoResult,
     LocationInfoResult,
-    MonthlyAttendanceDetailQuery,
-    TodayAttendanceStatusResult,
+    LocationInfoQuery,
+    AccountListResult,
+    AccountCreateData,
+    AccountUpdateData,
+    AccountListQuery,
+    NoticesResult,
+    UploadResult,
+    NoticesQuery,
+    AccountInfo,
     LoginResult,
     ClockData,
-    LoginData,
-    AccountListQuery,
-    AccountListResult,
-    ApplicationItem,
-    ApplicationCreateData,
-    NoticesReqeust,
-    UploadResult,
-    NoticesResult,
-    PendingApprovalListResult,
-    LocationInfoQuery,
-    GetApplicationsResult,
-    ApplicationCreateResult,
-    GetMonthlyTrendResult,
-    NoticesQuery,
-    PendingApprovalListQuery,
-    LocationListQuery,
-    LocationListResult
+    LoginData
 } from "@/types/api";
 
 
@@ -77,7 +76,7 @@ export namespace reportApi {
         return {
             status: response.status.map(item => ({
                 ...item,
-                state: item.state as StatusType,
+                state: item.state as ClockStateType,
                 startTime: item.startTime ? new Date(item.startTime) : null,
                 endTime: item.endTime ? new Date(item.endTime) : null
             }))
@@ -87,8 +86,8 @@ export namespace reportApi {
     export async function getPersonalReport(data: MonthlyAttendanceDetailQuery): Promise<MonthlyAttendanceDetailResult> {
         const response = await http.get<RawMonthlyAttendanceDetailResult>("/report/user/monthly-attendance-detail", {
             params: {
-                startTime: data.startTime.toISOString(),
-                endTime: data.endTime.toISOString()
+                startTime: data.startTime,
+                endTime: data.endTime
             }
         });
 
@@ -154,13 +153,42 @@ export namespace applicationApi {
         return await http.get<PendingApprovalListResult>("/application/pending-list", { params: query });
     }
 
-}
+    export async function approveApplication(appId: number, data: { approved: boolean; reason?: string }) {
+        return await http.put(`/application/${appId}/approve`, { data });
+    }
 
+}
 
 // eslint-disable-next-line @typescript-eslint/no-namespace
 export namespace accountApi {
     export async function getAccountList(query: AccountListQuery) {
         return await http.get<AccountListResult>("/account/list", { params: query });
+    }
+
+    export async function createEmployee(data: AccountCreateData): Promise<AccountInfo> {
+        return await http.post<AccountInfo>("/admin/employees", { data });
+    }
+
+    export async function updateEmployee(
+        employeeId: number,
+        data: AccountUpdateData
+    ): Promise<void> {
+        return await http.put(`/admin/employees/${employeeId}`, { data });
+    }
+
+    export async function resetPassword(employeeId: number): Promise<void> {
+        return await http.put(`/admin/employees/${employeeId}/reset-password`);
+    }
+
+    export async function toggleStatus(employeeId: number, status: StatusType): Promise<void> {
+        return await http.put(`/admin/employees/${employeeId}/status`, { data: { status } });
+    }
+}
+
+// eslint-disable-next-line @typescript-eslint/no-namespace
+export namespace departmentApi {
+    export async function getDepartmentList(): Promise<{ deptId: number; deptName: string }[]> {
+        return await http.get<{ deptId: number; deptName: string }[]>("/admin/departments");
     }
 }
 
@@ -173,7 +201,7 @@ export namespace otherApi {
     }
 
     export async function getLocation(query: LocationInfoQuery): Promise<LocationInfoResult> {
-        return await http.post<LocationInfoResult>("/location", { params: query });
+        return await http.get<LocationInfoResult>("/location", { params: query });
     }
 
     export async function getLocationList(query: LocationListQuery): Promise<LocationListResult> {

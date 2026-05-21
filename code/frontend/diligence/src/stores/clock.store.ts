@@ -15,11 +15,11 @@
  * @desc 打卡相关的状态管理
  * @copyrigh-t CC BY-NC-SA 2026. All rights reserved.
  * */
-import type { TodayAttendanceStatusItem } from "@/types/api";
+import type { DailyAttendanceStatusItem } from "@/types/api";
 import { type ComputedRef, computed } from "vue";
+import { ClockStateType } from "@/types/common";
 import type { Nullable } from "@/types/common";
 import { useAsyncState } from "@vueuse/core";
-import { StatusType } from "@/types/common";
 import { defineStore } from 'pinia';
 import { reportApi } from "@/api";
 import { cache } from "@/utils";
@@ -38,7 +38,7 @@ export const useClockStore = defineStore('clock', () => {
     /* state */
 
     // 今日打卡状态结果
-    const { state: todayStatus, isLoading: todayStatusLoading } = useAsyncState(reportApi.getTodayStatus, null, { immediate: true });
+    const { state: todayStatus, isLoading: todayStatusLoading, execute: todayStatusExecute } = useAsyncState(reportApi.getTodayStatus, null, { immediate: true });
 
     /* computed */
 
@@ -55,20 +55,17 @@ export const useClockStore = defineStore('clock', () => {
         const now = new Date();
 
         for (let i = 0; i < todayStatus.value.status.length; i++) {
-            const item = todayStatus.value.status[i]!;
+            const current = todayStatus.value.status[i]!;
 
-            if (item.startTime && item.startTime > now)
-                return { idx: i, gap: item.startTime.getTime() - now.getTime(), inSegment: false };
-
-            else if (!item.state && item.endTime && item.endTime > now)
-                return { idx: i, gap: item.endTime.getTime() - now.getTime(), inSegment: true };
+            if (current.state === ClockStateType.CURRENT || current.state === ClockStateType.FUTURE)
+                return { idx: i, gap: current.startTime.getTime() - now.getTime(), inSegment: current.state === ClockStateType.CURRENT };
         }
 
         return { idx: -1, gap: 0, inSegment: false };
     });
 
     // 即将到来的或即将结束的打卡
-    const recentClock: ComputedRef<Nullable<TodayAttendanceStatusItem>> = computed(() => {
+    const recentClock: ComputedRef<Nullable<DailyAttendanceStatusItem>> = computed(() => {
         if (!todayStatus.value || !recentClockInfo.value) return null;
 
         return todayStatus.value.status[recentClockInfo.value?.idx ?? -1] || null;
@@ -84,21 +81,21 @@ export const useClockStore = defineStore('clock', () => {
 
     /* methods */
 
-    function _statisticalDaily(daily: TodayAttendanceStatusItem[]): DailyStat {
+    function _statisticalDaily(daily: DailyAttendanceStatusItem[]): DailyStat {
         const result = { miss: 0, late: 0, past: 0, total: daily.length, complete: 0 };
 
         for (const item of daily) {
-            if (item.state !== StatusType.CURRENT && item.state !== StatusType.FUTURE)
+            if (item.state !== ClockStateType.CURRENT && item.state !== ClockStateType.FUTURE)
                 result.past++;
 
             switch (item.state) {
-                case StatusType.NORMAL:
+                case ClockStateType.NORMAL:
                     result.complete++;
                     break;
-                case StatusType.LATE:
+                case ClockStateType.LATE:
                     result.late++;
                     break;
-                case StatusType.ABSENT:
+                case ClockStateType.ABSENT:
                     result.miss++;
                     break;
                 default:
@@ -109,6 +106,8 @@ export const useClockStore = defineStore('clock', () => {
         return result;
     }
 
+    const reloadTodayStatus = () => todayStatusExecute();
+
     const statisticalDaily: typeof _statisticalDaily = cache()(_statisticalDaily);
 
     return {
@@ -117,7 +116,8 @@ export const useClockStore = defineStore('clock', () => {
         checkInStat,
         recentClock,
         todayStatusLoading,
-        statisticalDaily
+        statisticalDaily,
+        reloadTodayStatus
     };
 });
 

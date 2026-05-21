@@ -8,16 +8,22 @@
  */
 
 /**
- * @file mock.ts
+ * @file password.ts
  * @author edocsitahw
  * @version 1.1
- * @date 2026/04/03 13:24
+ * @date 2026/05/18 12:50
  * @desc
- * @copyrigh-t CC BY-NC-SA 2026. All rights reserved.
+ * @copyright CC BY-NC-SA 2026. All rights reserved.
  * */
-import { createProdMockServer } from "vite-plugin-mock/client";
-import MockMethod from "./api";
+// utils/password.ts
+import bcrypt from 'bcrypt';
 
-export function setupProdMockServer() {
-    createProdMockServer([...MockMethod]);
+const SALT_ROUNDS = 10;
+
+export async function hashPassword(plainPassword: string): Promise<string> {
+    return bcrypt.hash(plainPassword, SALT_ROUNDS);
+}
+
+export async function verifyPassword(plainPassword: string, hashedPassword: string): Promise<boolean> {
+    return bcrypt.compare(plainPassword, hashedPassword);
 }

@@ -7,7 +7,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { TodayAttendanceStatusItem, TodayAttendanceStatusResult } from "../../src/types/common";
 import { useClockStore } from "../../src/stores/clock.store";
 import { setActivePinia, createPinia } from "pinia";
-import { StatusType } from "../../src/types/common";
+import { ClockStateType } from "../../src/types/common";
 import { reportApi } from "../../src/api";
 
 // ==================== Mock 声明 ====================
@@ -37,7 +37,7 @@ function createStatusItem(overrides: Partial<TodayAttendanceStatusItem> = {}): T
     return {
         locationId: 1,
         name: "主办公楼",
-        state: StatusType.NORMAL, // 默认：未打卡
+        state: ClockStateType.NORMAL, // 默认：未打卡
         startTime: null,
         endTime: null,
         ...overrides
@@ -84,7 +84,7 @@ describe("Clock Store - 打卡状态计算属性", () => {
 
             mockTodayStatus([
                 createStatusItem({
-                    state: StatusType.NORMAL, // 未打卡
+                    state: ClockStateType.NORMAL, // 未打卡
                     startTime: new Date(now.getTime() - 60 * 60 * 1000), // 1小时前开始
                     endTime: endTime
                 })
@@ -108,7 +108,7 @@ describe("Clock Store - 打卡状态计算属性", () => {
 
             mockTodayStatus([
                 createStatusItem({
-                    state: StatusType.NORMAL,
+                    state: ClockStateType.NORMAL,
                     startTime: startTime,
                     endTime: timeOffset(2 * 60 * 60 * 1000) // 2小时后结束
                 })
@@ -129,12 +129,12 @@ describe("Clock Store - 打卡状态计算属性", () => {
         it("场景3：所有段均已结束 → 返回 idx=-1", async () => {
             mockTodayStatus([
                 createStatusItem({
-                    state: StatusType.NORMAL,
+                    state: ClockStateType.NORMAL,
                     startTime: new Date(Date.now() - 3 * 60 * 60 * 1000), // 3小时前开始
                     endTime: new Date(Date.now() - 1 * 60 * 60 * 1000) // 1小时前结束
                 }),
                 createStatusItem({
-                    state: StatusType.LATE,
+                    state: ClockStateType.LATE,
                     startTime: new Date(Date.now() - 5 * 60 * 60 * 1000), // 5小时前开始
                     endTime: new Date(Date.now() - 2 * 60 * 60 * 1000) // 2小时前结束
                 })
@@ -157,12 +157,12 @@ describe("Clock Store - 打卡状态计算属性", () => {
 
             mockTodayStatus([
                 createStatusItem({
-                    state: StatusType.NORMAL, // 实际已打卡（正常）
+                    state: ClockStateType.NORMAL, // 实际已打卡（正常）
                     startTime: new Date(Date.now() - 3 * 60 * 60 * 1000),
                     endTime: new Date(Date.now() - 1 * 60 * 60 * 1000)
                 }),
                 createStatusItem({
-                    state: StatusType.NORMAL, // 未打卡
+                    state: ClockStateType.NORMAL, // 未打卡
                     startTime: new Date(Date.now() - 30 * 60 * 1000), // 30分钟前开始
                     endTime: endTime
                 })
@@ -196,7 +196,7 @@ describe("Clock Store - 打卡状态计算属性", () => {
         it("应引用 recentClockInfo 对应索引的打卡项", async () => {
             const targetItem = createStatusItem({
                 name: "下班打卡",
-                state: StatusType.NORMAL,
+                state: ClockStateType.NORMAL,
                 startTime: timeOffset(30 * 60 * 1000),
                 endTime: timeOffset(2 * 60 * 60 * 1000)
             });
@@ -204,7 +204,7 @@ describe("Clock Store - 打卡状态计算属性", () => {
             mockTodayStatus([
                 createStatusItem({
                     name: "上班打卡",
-                    state: StatusType.NORMAL,
+                    state: ClockStateType.NORMAL,
                     startTime: new Date(Date.now() - 3 * 60 * 60 * 1000),
                     endTime: new Date(Date.now() - 1 * 60 * 60 * 1000)
                 }),
@@ -226,11 +226,11 @@ describe("Clock Store - 打卡状态计算属性", () => {
     describe("checkInStat", () => {
         it("场景6：统计 miss、complete、total - 混合状态", async () => {
             mockTodayStatus([
-                createStatusItem({ state: StatusType.NORMAL }), // 正常 → complete
-                createStatusItem({ state: StatusType.LATE }), // 迟到 → late
-                createStatusItem({ state: StatusType.ABSENT }), // 缺卡 → miss
-                createStatusItem({ state: StatusType.VACATION }), // 请假 → 不计数
-                createStatusItem({ state: StatusType.NORMAL }) // 正常 → complete
+                createStatusItem({ state: ClockStateType.NORMAL }), // 正常 → complete
+                createStatusItem({ state: ClockStateType.LATE }), // 迟到 → late
+                createStatusItem({ state: ClockStateType.ABSENT }), // 缺卡 → miss
+                createStatusItem({ state: ClockStateType.VACATION }), // 请假 → 不计数
+                createStatusItem({ state: ClockStateType.NORMAL }) // 正常 → complete
             ]);
 
             const store = useClockStore();
@@ -246,9 +246,9 @@ describe("Clock Store - 打卡状态计算属性", () => {
 
         it("场景7：全部完成 → miss=0, complete=total", async () => {
             mockTodayStatus([
-                createStatusItem({ state: StatusType.NORMAL }),
-                createStatusItem({ state: StatusType.NORMAL }),
-                createStatusItem({ state: StatusType.NORMAL })
+                createStatusItem({ state: ClockStateType.NORMAL }),
+                createStatusItem({ state: ClockStateType.NORMAL }),
+                createStatusItem({ state: ClockStateType.NORMAL })
             ]);
 
             const store = useClockStore();
@@ -264,8 +264,8 @@ describe("Clock Store - 打卡状态计算属性", () => {
 
         it("场景8：全部缺卡 → miss=total, complete=0", async () => {
             mockTodayStatus([
-                createStatusItem({ state: StatusType.ABSENT }),
-                createStatusItem({ state: StatusType.ABSENT })
+                createStatusItem({ state: ClockStateType.ABSENT }),
+                createStatusItem({ state: ClockStateType.ABSENT })
             ]);
 
             const store = useClockStore();
@@ -280,9 +280,9 @@ describe("Clock Store - 打卡状态计算属性", () => {
 
         it("场景9：全部迟到 → late=total, complete=0", async () => {
             mockTodayStatus([
-                createStatusItem({ state: StatusType.LATE }),
-                createStatusItem({ state: StatusType.LATE }),
-                createStatusItem({ state: StatusType.LATE })
+                createStatusItem({ state: ClockStateType.LATE }),
+                createStatusItem({ state: ClockStateType.LATE }),
+                createStatusItem({ state: ClockStateType.LATE })
             ]);
 
             const store = useClockStore();
@@ -297,9 +297,9 @@ describe("Clock Store - 打卡状态计算属性", () => {
 
         it("场景10：包含 CURRENT/FUTURE 状态时不计入 past", async () => {
             mockTodayStatus([
-                createStatusItem({ state: StatusType.NORMAL }),
-                createStatusItem({ state: StatusType.CURRENT }), // 不计入 past
-                createStatusItem({ state: StatusType.FUTURE }) // 不计入 past
+                createStatusItem({ state: ClockStateType.NORMAL }),
+                createStatusItem({ state: ClockStateType.CURRENT }), // 不计入 past
+                createStatusItem({ state: ClockStateType.FUTURE }) // 不计入 past
             ]);
 
             const store = useClockStore();
@@ -332,7 +332,7 @@ describe("Clock Store - 打卡状态计算属性", () => {
 
             mockTodayStatus([
                 createStatusItem({
-                    state: StatusType.NORMAL,
+                    state: ClockStateType.NORMAL,
                     startTime: exactStart,
                     endTime: timeOffset(2 * 60 * 60 * 1000)
                 })
@@ -357,12 +357,12 @@ describe("Clock Store - 打卡状态计算属性", () => {
 
             mockTodayStatus([
                 createStatusItem({
-                    state: StatusType.NORMAL,
+                    state: ClockStateType.NORMAL,
                     startTime: new Date(now.getTime() - 2 * 60 * 60 * 1000),
                     endTime: exactEnd // 结束时间恰好是现在
                 }),
                 createStatusItem({
-                    state: StatusType.NORMAL,
+                    state: ClockStateType.NORMAL,
                     startTime: timeOffset(30 * 60 * 1000),
                     endTime: timeOffset(3 * 60 * 60 * 1000)
                 })
@@ -384,7 +384,7 @@ describe("Clock Store - 打卡状态计算属性", () => {
 
             mockTodayStatus([
                 createStatusItem({
-                    state: StatusType.NORMAL,
+                    state: ClockStateType.NORMAL,
                     startTime: new Date(now.getTime() - 2 * 60 * 60 * 1000),
                     endTime: new Date(now.getTime()) // 恰好结束
                 })

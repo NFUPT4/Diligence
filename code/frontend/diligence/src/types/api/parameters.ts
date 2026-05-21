@@ -25,8 +25,8 @@ export interface PaginatedParams {
 // ==================== 报表相关 ====================
 
 export interface MonthlyAttendanceDetailQuery {
-    startTime: Date;
-    endTime: Date;
+    startTime: string;
+    endTime: string;
 }
 
 // ==================== 账号相关 ====================
@@ -35,6 +35,7 @@ type ExcludeRoleBitsMark = number;
 
 export interface AccountListQuery extends PaginatedParams {
     mark: ExcludeRoleBitsMark;
+    keyword: string;
 }
 
 // ==================== 申请相关 ====================
@@ -43,9 +44,9 @@ export type PendingApprovalListQuery = PaginatedParams;
 
 // ====================  其它  ======================
 
-type LocationId = number;
-
-export type LocationInfoQuery = LocationId;
+export interface LocationInfoQuery {
+    locationId: number;
+}
 
 export interface LocationListQuery extends PaginatedParams {
 

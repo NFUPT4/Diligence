@@ -18,15 +18,19 @@
 import { useAsyncState } from "@vueuse/core";
 import { applicationApi } from "@/api";
 import { useI18n } from "vue-i18n";
+import { computed } from "vue";
 
+
+const { state: applicationsResult, execute: fetchApplications } = useAsyncState(applicationApi.getMyApplications, null, {
+    immediate: true
+});
+
+/* computed */
+const applications = computed(() => applicationsResult.value?.list);
 
 export const useAppCreate = () => {
     /* state */
     const { t } = useI18n();
-
-    const { state: applications, execute: fetchApplications } = useAsyncState(applicationApi.getMyApplications, [], {
-        immediate: true
-    });
 
     /* methods */
     const LOCAL = (key: string, type: string = "template") => `application-create.${type}.${key}`;
