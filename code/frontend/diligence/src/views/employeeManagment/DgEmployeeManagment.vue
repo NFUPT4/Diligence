@@ -92,7 +92,7 @@
                                     @click="handleDisable(row)">
                                     <i
                                         class="fas fa-ban"
-                                        v-if="row.enable" />
+                                        v-if="row.status === StatusType.ENABLED" />
 
                                     <i
                                         class="fas fa-check-circle"
@@ -101,6 +101,16 @@
                             </template>
                         </el-table-column>
                     </el-table>
+                    <div class="dem-main-pagination">
+                        <el-pagination
+                            v-model:current-page="currentPage"
+                            v-model:page-size="pageSize"
+                            :page-sizes="[5, 10, 20, 50]"
+                            :total="employeeResult?.total || 0"
+                            layout="total, sizes, prev, pager, next, jumper"
+                            @size-change="refreshList"
+                            @current-change="refreshList" />
+                    </div>
                 </div>
             </dg-panel>
         </main>
@@ -138,8 +148,12 @@
             <template #footer>
                 <div class="dem-edit-footer">
                     <el-button @click="closeDialog">{{ $t(LOCAL("cancel")) }}</el-button>
-
-                    <el-button type="primary">{{ $t(LOCAL("save")) }}</el-button>
+                    <el-button
+                        type="primary"
+                        :loading="loading"
+                        @click="handleSave"
+                        >{{ $t(LOCAL("save")) }}</el-button
+                    >
                 </div>
             </template>
         </el-dialog>
@@ -158,13 +172,14 @@
      * */
     import type { AccountInfo, AccountListResult } from "@/types/api";
     import DgPageFrame from "@/components/DgPageFrame.vue";
+    import { ElMessageBox, ElMessage } from "element-plus";
+    import { Nullable, StatusType } from "@/types/common";
+    import { computed, reactive, ref, watch } from "vue";
     import { useAsyncState, until } from "@vueuse/core";
+    import { accountApi, departmentApi } from "@/api";
     import DgSearch from "@/components/DgSearch.vue";
     import DgPanel from "@/components/DgPanel.vue";
-    import type { Nullable } from "@/types/common";
-    import { computed, reactive, ref } from "vue";
     import { RoleType } from "@/types/common";
-    import { accountApi } from "@/api";
 
     type EmployeeInfo = AccountInfo & { index: number };
 
@@ -177,17 +192,38 @@
 
     /* state */
     const currentPage = ref(1);
+    const pageSize = ref(10);
+    const keyword = ref(""); // 搜索关键词
+    const isEdit = ref(false); // true:编辑, false:新增
+    const currentEmployeeId = ref<number | null>(null);
+    const loading = ref(false);
 
-    const { state: employeeResult, isReady: employeeIsReady } = useAsyncState<Nullable<EmployeeResult>>(
-        async () =>
-            accountApi
-                .getAccountList({ mark: 1, page: currentPage.value, size: 10 })
-                .then(res => ({ ...res, list: res.list.map((a, idx) => ({ ...a, index: idx + 1 })) })),
+    const {
+        state: employeeResult,
+        isReady: employeeIsReady,
+        execute: fetchEmployees
+    } = useAsyncState<Nullable<EmployeeResult>>(
+        async () => {
+            const res = await accountApi.getAccountList({
+                mark: 1,
+                page: currentPage.value,
+                size: pageSize.value,
+                keyword: keyword.value || undefined
+            });
+            return {
+                ...res,
+                list: res.list.map((a, idx) => ({ ...a, index: (currentPage.value - 1) * pageSize.value + idx + 1 }))
+            };
+        },
         null,
-        {
-            immediate: true
-        }
+        { immediate: true }
     );
+
+    const { state: departments, execute: departmentFetch } = useAsyncState(departmentApi.getDepartmentList, [], {
+        immediate: true
+    });
+
+    const dialogFormVisible = ref<boolean>(false);
 
     const searchInput = ref<string>("");
 
@@ -195,55 +231,82 @@
 
     const TABLE_KEYS = ["empNo", "name", "role", "deptName"] as const;
 
-    const FORM_META: Record<"empNo" | "name" | "role" | "deptId", any> = {
-        empNo: {
-            type: "text",
-            label: LOCAL("table-keys.empNo"),
-            defaultValue: ""
-        },
-        name: {
-            type: "text",
-            label: LOCAL("table-keys.name"),
-            defaultValue: ""
-        },
+    const FORM_META = reactive({
+        empNo: { type: "text", label: LOCAL("table-keys.empNo"), required: true, defaultValue: "" },
+        name: { type: "text", label: LOCAL("table-keys.name"), required: true, defaultValue: "" },
         role: {
             type: "select",
             label: LOCAL("table-keys.role"),
-            defaultValue: 0,
-            options: Object.values(RoleType).filter(v => typeof v !== "string"),
+            required: true,
+            defaultValue: RoleType.EMPLOYEE,
+            options: Object.values(RoleType).filter(v => typeof v === "number"),
             optionLabel: (role: RoleType) => `enum.role.${role}`
         },
         deptId: {
             type: "select",
             label: LOCAL("table-keys.deptName"),
-            defaultValue: 0
+            required: true,
+            defaultValue: null,
+            options: computed(() => departments.value.map(dept => dept.deptId)),
+            optionLabel: (deptId: number) => departments.value.find(dept => dept.deptId === deptId)?.deptName || ""
         }
-    };
+    });
+
+    /* computed */
 
     const DEFAULT_FORM = Object.fromEntries(
         Object.keys(FORM_META).map(k => [k, FORM_META[k as keyof typeof FORM_META].defaultValue])
     ) as AccountInfo;
     const form = reactive<AccountInfo>(Object.assign({}, DEFAULT_FORM));
 
-    /* computed */
-    const dialogFormVisible = computed({
-        get: () => dialogFormIdx.value,
-        set: (val: boolean) => {
-            if (!val) dialogFormIdx.value = 0;
-        }
-    });
-
     /* methods */
     const fetchSearchSuggestions = (query: string, cb: (suggestions: string[]) => void) => {
         until(employeeIsReady)
             .toBe(true)
-            .then(() => cb(employeeResult.value?.list.map(account => account.name) || []));
+            .then(() => {
+                const names = employeeResult.value?.list.map(acc => acc.name) || [];
+                cb(names.filter(n => n.includes(query)));
+            });
+    };
+
+    // 刷新员工列表
+    const refreshList = () => {
+        fetchEmployees();
+    };
+
+    // 保存员工（新增或编辑）
+    const handleSave = async () => {
+        // 简单校验
+        if (!form.empNo || !form.name || form.deptId === null) {
+            ElMessage.warning("请填写完整信息");
+            return;
+        }
+
+        loading.value = true;
+
+        try {
+            if (isEdit.value && currentEmployeeId.value) {
+                await accountApi.updateEmployee(currentEmployeeId.value, form);
+                ElMessage.success("更新成功");
+            } else {
+                await accountApi.createEmployee(form);
+                ElMessage.success("新增成功");
+            }
+
+            dialogFormVisible.value = false;
+            refreshList();
+        } catch (error: any) {
+            ElMessage.error(error.message || "操作失败");
+        } finally {
+            loading.value = false;
+        }
     };
 
     const handleAddEmployee = () => {
-        dialogFormIdx.value = -1;
-
+        isEdit.value = false;
+        currentEmployeeId.value = null;
         Object.assign(form, DEFAULT_FORM);
+        dialogFormVisible.value = true;
     };
 
     const handleSearchSelect = (value: string) => {
@@ -251,14 +314,41 @@
     };
 
     const handleEdit = (row: EmployeeInfo) => {
-        dialogFormIdx.value = row.index;
-
-        Object.assign(form, row);
+        isEdit.value = true;
+        currentEmployeeId.value = row.employeeId;
+        Object.assign(form, {
+            empNo: row.empNo,
+            name: row.name,
+            role: row.role,
+            deptId: row.deptId
+        });
+        dialogFormVisible.value = true;
     };
 
-    const handleResetPassword = (row: EmployeeInfo) => {};
+    // 重置密码
+    const handleResetPassword = async (row: EmployeeInfo) => {
+        try {
+            await ElMessageBox.confirm(`确认重置员工 ${row.name} 的密码吗？`, "提示", { type: "warning" });
+            await accountApi.resetPassword(row.employeeId);
+            ElMessage.success("密码已重置为默认密码");
+        } catch (error) {
+            if (error !== "cancel") ElMessage.error("重置失败");
+        }
+    };
 
-    const handleDisable = (row: EmployeeInfo) => {};
+    // 禁用/启用账号
+    const handleDisable = async (row: EmployeeInfo) => {
+        const newStatus = row.status === StatusType.ENABLED ? StatusType.DISABLED : StatusType.ENABLED;
+        const action = newStatus === StatusType.ENABLED ? "启用" : "禁用";
+        try {
+            await ElMessageBox.confirm(`确认${action}员工 ${row.name} 的账号吗？`, "提示", { type: "warning" });
+            await accountApi.toggleStatus(row.employeeId, newStatus);
+            ElMessage.success(`${action}成功`);
+            refreshList();
+        } catch (error) {
+            if (error !== "cancel") ElMessage.error(`${action}失败`);
+        }
+    };
 
     const closeDialog = () => {
         dialogFormIdx.value = 0;
@@ -268,6 +358,11 @@
         closeDialog();
         done();
     };
+
+    /* watch */
+    watch([currentPage, pageSize, keyword], () => {
+        refreshList();
+    });
 </script>
 
 <style lang="sass" scoped>

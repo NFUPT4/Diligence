@@ -16,60 +16,59 @@
  * @copyrigh-t CC BY-NC-SA 2026. All rights reserved.
  * */
 
-import { genRandomDatePairs, randomChoice, randomEnumByWeightMap, randomTodayTime, timeOffset } from "@/utils";
-import {
-    StatusType,
-    ApplicationType,
-    CompensationType,
-    LeaveType,
-    MakeupPeriod,
-    ApplicationStatus
-} from "@/types/common";
+import { type Nullable, RoleType, StatusType } from "@/types/common";
+import ApplicationService from "@/mock/services/application.service";
+import { extractUserFromRequest, generateToken } from "@/utils/jwt";
 import { MockServerBase, route as mockRoute } from "@/mock/common";
+import AttendanceService from "@/mock/services/attendance.service";
+import { hashPassword, verifyPassword } from "@/utils/password";
+import EmployeeService from "@/mock/services/employee.service";
+import { ApplicationStatus } from "@/types/common";
+import { Between } from "typeorm";
 import type {
-    LoginRequest,
-    HttpResponse,
-    LoginResponse,
-    MonthlyAttendanceDetailInfo,
-    LocationInfo,
-    UserInfo,
-    EmptyRequest,
-    FetchUserInfoResponse,
-    UsernameOrPasswordErrorResponse,
-    UnauthorizedResponse,
-    UserNotExistsResponse,
-    ClockRequest,
-    LocationInfoRequest,
-    LocationInfoResponse,
-    LocationNotExistsResponse,
-    TodayAttendanceStatusResponse,
     MonthlyAttendanceDetailResponse,
+    UsernameOrPasswordErrorResponse,
     MonthlyAttendanceDetailRequest,
-    ParamsErrorResponse,
-    AttendanceRateResponse,
-    AccountListResponse,
-    TodayAttendanceStatusItem,
-    AccountListQuery,
-    AccountListRequest,
-    ApplicationItem,
-    ApplicationCreateRequest,
-    ApplicationCreateResponse,
-    GetApplicationsResponse,
-    UploadRequest,
-    UploadResponse,
-    NoticesReqeust,
-    NoticesResponse,
-    HttpRequest,
-    HttpRequestWithData,
+    TodayAttendanceStatusResponse,
     PendingApprovalListResponse,
-    GetMonthlyTrendResponse
+    ApplicationCreateResponse,
+    LocationNotExistsResponse,
+    ApplicationCreateRequest,
+    GetApplicationsResponse,
+    GetMonthlyTrendResponse,
+    AttendanceRateResponse,
+    FetchUserInfoResponse,
+    UserNotExistsResponse,
+    LocationInfoResponse,
+    UnauthorizedResponse,
+    AccountCreateRequest,
+    AccountUpdateRequest,
+    ResetPasswordRequest,
+    ToggleStatusRequest,
+    LocationInfoRequest,
+    AccountListResponse,
+    ParamsErrorResponse,
+    AccountBanResponse,
+    AccountListRequest,
+    NoticesResponse,
+    NoticesReqeust,
+    UploadResponse,
+    LoginResponse,
+    UploadRequest,
+    ClockRequest,
+    EmptyRequest,
+    HttpResponse,
+    LoginRequest,
+    AccountInfo
 } from "@/types/api";
-import type { Nullable } from "@/types/common";
-
-interface DbUserInfo extends UserInfo {
-    passwordHash: string;
-    salt: string;
-}
+import {
+    applicationRepo,
+    clockRecordRepo,
+    departmentRepo,
+    employeeRepo,
+    locationRepo,
+    noticeRepo
+} from "@/mock/dataSource";
 
 type RouteReturn<T, Es extends HttpResponse<null>[] = never> =
     | (T extends HttpResponse<infer R> ? R : T)
@@ -104,13 +103,6 @@ function route(...args: Parameters<typeof mockRoute>): ReturnType<typeof mockRou
     return mockRoute(...args);
 }
 
-const STATE_WEIGHT_MAP: Partial<Record<StatusType, number>> = {
-    [StatusType.NORMAL]: 70,
-    [StatusType.LATE]: 15,
-    [StatusType.ABSENT]: 5,
-    [StatusType.VACATION]: 10
-};
-
 /**
  * @class MockServer
  *
@@ -118,236 +110,160 @@ const STATE_WEIGHT_MAP: Partial<Record<StatusType, number>> = {
  * @classDesc 通过继承 MockServerBase 类，一键生成和导出符合mock接口的模拟数据。
  * */
 class MockServer extends MockServerBase {
-    private userList: DbUserInfo[] = [
-        {
-            empNo: "EXP20260001",
-            passwordHash: "c4318372f98f4c46ed3a32c16ee4d7a76c832886d887631c0294b3314f34edf1aslidf",
-            salt: "aslidf",
-            employeeId: 0,
-            name: "edocsitahw",
-            role: 0,
-            deptId: 0,
-            deptName: "t",
-            enable: true
-        },
-        {
-            empNo: "EXP20260002",
-            passwordHash: "c4318372f98f4c46ed3a32c16ee4d7a76c832886d887631c0294b3314f34edf1aslidf",
-            salt: "aslidf",
-            employeeId: 1,
-            name: "edocsitahw2",
-            role: 1,
-            deptId: 1,
-            deptName: "t2",
-            enable: false
-        }
-    ];
-
-    private monthlyData: Map<string, MonthlyAttendanceDetailInfo> = new Map();
-    private userApplications: Map<number, ApplicationItem[]> = new Map();
-    private readonly locations: LocationInfo[] = [];
-
-    private readonly now = new Date();
+    private employeeService = new EmployeeService();
+    private applicationService = new ApplicationService();
+    private attendanceService = new AttendanceService();
 
     constructor() {
         super();
-        this.initMonthlyData(this.now.getFullYear(), this.now.getMonth() + 1);
-
-        this.locations = Array.from({ length: 10 }).map((_, i) => ({
-            id: i + 1,
-            longitude: Math.random() * 180,
-            latitude: Math.random() * 90,
-            radius: Math.random() * 900 + 100,
-            address: `地址${i + 1}`,
-            name: `位置${i + 1}`
-        }));
-
-        for (const user of this.userList) {
-            const userId = user.employeeId;
-            const userApps: any[] = [];
-            const recordCount = Math.floor(Math.random() * 8) + 3; // 3-10条
-            for (let i = 0; i < recordCount; i++) {
-                userApps.push(this.generateRandomApplication(userId, i));
-            }
-            // 按创建时间倒序排列
-            userApps.sort((a, b) => new Date(b.createTime).getTime() - new Date(a.createTime).getTime());
-            this.userApplications.set(userId, userApps);
-        }
     }
 
     /* ==================== 认证相关 ==================== */
 
-    /**
-     * @summary 登录接口
-     * @desc 登录接口，模拟登录成功返回token，失败返回错误信息。
-     *
-     * @param {AxiosRequest<LoginData>} request 请求参数
-     *
-     * @returns {HttpRequest<null> | LoginResult} 登录成功返回token，失败返回错误信息。
-     * */
     // @ts-ignore
     @route("/auth/login", "POST")
-    login(request: LoginRequest): RouteReturn<LoginResponse, [UsernameOrPasswordErrorResponse]> {
-        const { empNo, passwordHash } = request.body.data;
+    async login(
+        request: LoginRequest
+    ): Promise<RouteReturn<LoginResponse, [UsernameOrPasswordErrorResponse, AccountBanResponse]>> {
+        const { empNo, password } = request.body.data;
 
-        const uid = this.userList.findIndex(ui => ui.empNo === empNo);
+        const employee = await employeeRepo.findOne({ where: { empNo } });
 
-        const userInfo = this.userList[uid];
+        if (!employee || !(await verifyPassword(password, employee.passwordHash)))
+            return { code: 401, msg: "用户名或密码错误", data: null };
 
-        if (userInfo) {
-            const realHash = passwordHash + userInfo.salt; // 在后端要加盐后在哈希
+        if (employee.status === StatusType.DISABLED) return { code: 403, msg: "账号已被禁用", data: null };
 
-            if (realHash === userInfo.passwordHash) {
-                const { passwordHash, salt, ...rest } = userInfo; // 剔除密码和盐
+        const token = generateToken(employee.employeeId, employee.empNo);
 
-                const now = new Date();
+        const { passwordHash, ...info } = employee;
 
-                now.setHours(now.getHours() + 2);
+        if (employee.deptId)
+            info.deptName = (await departmentRepo.findOne({ where: { deptId: employee.deptId } }))?.deptName || "";
 
-                return { token: `${uid}-${empNo}-${now.getTime()}`, userInfo: rest };
-            }
-        }
-
-        return { code: 401, msg: "用户名或密码错误", data: null };
+        return { token, userInfo: info };
     }
 
     /* ==================== 用户相关 ==================== */
 
-    /**
-     * @summary 获取用户信息
-     * @desc 先检查token，然后返回用户信息。
-     *
-     * @param {AxiosRequest<null>} request 请求参数（实际无需参数）
-     *
-     * @returns {HttpResponse<null> | UserInfo} 用户信息或错误信息
-     * */
     // @ts-ignore
     @route("/user/info", "GET")
-    fetchUserInfo(
+    async fetchUserInfo(
         request: EmptyRequest
-    ): RouteReturn<FetchUserInfoResponse, [UnauthorizedResponse, UserNotExistsResponse]> {
-        const info = MockServer.parseToken(request);
+    ): Promise<RouteReturn<FetchUserInfoResponse, [UnauthorizedResponse, UserNotExistsResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
 
-        if (!info) return { code: 401, msg: "请先登录", data: null };
+        if (!employeeId) return { code: 401, msg: "请先登录", data: null };
 
-        const { empNo } = info;
+        const employee = await this.employeeService.getEmployeeInfo(employeeId);
 
-        const userInfo = this.userList.find(ui => ui.empNo === empNo);
+        if (!employee) return { code: 404, msg: "用户不存在", data: null };
 
-        return userInfo || { code: 404, msg: "用户不存在", data: null };
+        return employee;
     }
 
     /* ==================== 报表相关 ==================== */
 
-    /**
-     * @summary 获取用户今日打卡状态
-     * @desc 先检查token，然后随机生成打卡状态。
-     *
-     * @param {AxiosRequest<null>} request 请求参数（实际无需参数）
-     *
-     * @returns {HttpResponse<null> | TodayAttendanceStatusResult} 打卡状态结果或错误信息
-     * */
     // @ts-ignore
     @route("/report/user/today-attendance-status", "GET")
-    getTodayAttendanceStatus(
+    async getTodayAttendanceStatus(
         request: EmptyRequest
-    ): RouteReturn<TodayAttendanceStatusResponse, [UnauthorizedResponse]> {
-        const info = MockServer.parseToken(request);
-        if (!info) return { code: 401, msg: "请先登录", data: null };
+    ): Promise<RouteReturn<TodayAttendanceStatusResponse, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
 
-        const now = new Date();
+        if (!employeeId) return { code: 401, msg: "请先登录" };
 
-        const year = now.getFullYear();
-        const month = now.getUTCMonth() + 1;
-        const day = now.getUTCDate();
+        const result = await this.attendanceService.getDailyAttendanceStatus(employeeId, new Date());
 
-        const todayKey = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-        const todayData = this.monthlyData.get(todayKey);
-
-        return { status: todayData?.status.map(item => this.computeTodayStatusItem(item, now)) || [] };
+        return { status: result || [] };
     }
 
-    /**
-     * @summary 获取用户月度考勤详情
-     * @desc 先检查token，然后随机生成考勤详情。
-     *
-     * @param {AxiosRequest<null>} request 请求参数（实际无需参数，而是通过query参数传入）
-     *
-     * @note query参数：startTime, endTime
-     *
-     * @returns {HttpResponse<null> | PersonalReportResult} 考勤详情结果或错误信息
-     * */
     // @ts-ignore
     @route("/report/user/monthly-attendance-detail", "GET")
-    getMonthlyAttendanceDetail(
+    async getMonthlyAttendanceDetail(
         request: MonthlyAttendanceDetailRequest
-    ): RouteReturn<MonthlyAttendanceDetailResponse, [ParamsErrorResponse, UnauthorizedResponse]> {
-        if (!request.query) return { code: 400, msg: "参数错误", data: null };
+    ): Promise<RouteReturn<MonthlyAttendanceDetailResponse, [ParamsErrorResponse, UnauthorizedResponse]>> {
+        if (!request.query) return { code: 400, msg: "参数错误" };
 
-        const info = MockServer.parseToken(request);
-        if (!info) return { code: 401, msg: "请先登录", data: null };
+        const employeeId = this.getCurrentEmployeeId(request);
 
-        // 解析查询区间
+        if (!employeeId) return { code: 401, msg: "请先登录" };
+
         const { startTime, endTime } = request.query;
-        const startDate = new Date(startTime);
-        const endDate = new Date(endTime);
 
-        // 收集区间内的数据
-        const result: MonthlyAttendanceDetailInfo[] = [];
-
-        for (const [dateKey, dayData] of this.monthlyData.entries()) {
-            const currentDate = new Date(dateKey);
-            if (currentDate >= startDate && currentDate <= endDate) {
-                if (this.isFutureDate(currentDate)) dayData.status = dayData.status.map(this.makeFutureStatus);
-
-                result.push(dayData);
-            }
-        }
-
-        // 按日期排序
-        result.sort((a, b) => a.date.localeCompare(b.date));
+        const result = await this.attendanceService.getDurationAttendanceDetail(
+            employeeId,
+            new Date(startTime),
+            new Date(endTime)
+        );
 
         return { datas: result };
     }
 
     /* ==================== 统计相关 ==================== */
 
-    /**
-     * @summary 获取用户的本月考勤率
-     * @desc 先检查token，然后随机生成考勤率。
-     *
-     * @param {AxiosRequest<null>} request 请求参数（实际无需参数）
-     *
-     * @returns {HttpResponse<null> | { personalRate: number; deptAvgRate: number }} 考勤率结果或错误信息
-     * */
     // @ts-ignore
     @route("/statistic/user/attendance-rate", "GET")
-    getAttendanceRate(request: EmptyRequest): RouteReturn<AttendanceRateResponse, [UnauthorizedResponse]> {
-        const info = MockServer.parseToken(request);
+    async getAttendanceRate(
+        request: EmptyRequest
+    ): Promise<RouteReturn<AttendanceRateResponse, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
 
-        if (!info) return { code: 401, msg: "请先登录", data: null };
+        if (!employeeId) return { code: 401, msg: "请先登录" };
 
-        return {
-            personalRate: Math.floor(Math.random() * 30) + 70, // 70-100
-            deptAvgRate: Math.floor(Math.random() * 20) + 75
-        };
+        const employee = await employeeRepo.findOne({ where: { employeeId } });
+
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = now.getMonth() + 1;
+        const firstDay = new Date(year, month - 1, 1);
+        const lastDay = new Date(year, month, 0);
+
+        // 应出勤天数：周一到周五，排除周末
+        let expectedDays = 0;
+        let current = new Date(firstDay);
+        while (current <= lastDay) {
+            const dayOfWeek = current.getDay();
+            if (dayOfWeek !== 0 && dayOfWeek !== 6) expectedDays++;
+            current.setDate(current.getDate() + 1);
+        }
+        if (expectedDays === 0) return { personalRate: 100, deptAvgRate: 75 };
+
+        // 实际出勤天数：有打卡记录且状态不是缺卡/请假的天数
+        const records = await clockRecordRepo.find({
+            where: {
+                employeeId,
+                clockDate: Between(firstDay.toISOString().slice(0, 10), lastDay.toISOString().slice(0, 10))
+            }
+        });
+        const uniqueDays = new Set(records.map(r => r.clockDate));
+        const actualDays = uniqueDays.size;
+        const personalRate = Math.round((actualDays / expectedDays) * 100);
+
+        // 部门平均考勤率：同级部门所有员工平均值（简化：全局平均）
+        const allEmployees = await employeeRepo.find({ where: { deptId: employee?.deptId } });
+        let totalRate = 0;
+        for (const emp of allEmployees) {
+            const empRecords = await clockRecordRepo.find({
+                where: {
+                    employeeId: emp.employeeId,
+                    clockDate: Between(firstDay.toISOString().slice(0, 10), lastDay.toISOString().slice(0, 10))
+                }
+            });
+            const empUniqueDays = new Set(empRecords.map(r => r.clockDate));
+            totalRate += (empUniqueDays.size / expectedDays) * 100;
+        }
+        const deptAvgRate = allEmployees.length ? Math.round(totalRate / allEmployees.length) : 75;
+        return { personalRate, deptAvgRate };
     }
 
-    /**
-     * @summary 获取公司月度打卡趋势
-     * @desc 先检查token，然后随机生成打卡趋势。
-     *
-     * @param {AxiosRequest<null>} request 请求参数（实际无需参数）
-     *
-     * @returns {HttpResponse<null> | { dates: string[]; rates: number[] }} 打卡趋势结果或错误信息
-     * */
     // @ts-ignore
     @route("/statistic/company/monthly-trend", "GET")
-    getMonthlyTrend(request: EmptyRequest): RouteReturn<GetMonthlyTrendResponse, [UnauthorizedResponse]> {
-        const info = MockServer.parseToken(request);
-
-        if (!info) return { code: 401, msg: "请先登录", data: null };
-
+    async getMonthlyTrend(
+        request: EmptyRequest
+    ): Promise<RouteReturn<GetMonthlyTrendResponse, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+        if (!employeeId) return { code: 401, msg: "请先登录" };
         const now = new Date();
         const year = now.getFullYear();
         const month = now.getMonth() + 1;
@@ -355,433 +271,383 @@ class MockServer extends MockServerBase {
         const dates: string[] = [];
         const rates: number[] = [];
 
-        for (let i = 1; i <= daysInMonth; i++) {
-            dates.push(`${month}/${i}`);
-            rates.push(Math.floor(Math.random() * 40) + 60);
-        }
+        const allEmployees = await employeeRepo.find();
+        const totalEmployees = allEmployees.length;
+        if (totalEmployees === 0) return { dates: [], rates: [] };
 
+        for (let day = 1; day <= daysInMonth; day++) {
+            const dateStr = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+            dates.push(`${month}/${day}`);
+            // 统计当天有打卡记录的不同员工数
+            const clockedCount = await clockRecordRepo
+                .createQueryBuilder("c")
+                .where("c.clockDate = :date", { date: dateStr })
+                .select("COUNT(DISTINCT c.employeeId)", "cnt")
+                .getRawOne();
+            const rate = Math.round(((clockedCount?.cnt || 0) / totalEmployees) * 100);
+            rates.push(rate);
+        }
         return { dates, rates };
     }
 
     /* ==================== 申请相关 ==================== */
 
-    /**
-     * @summary 获取待审批申请数量
-     * @desc 先检查token，然后随机生成待审批申请数量。
-     *
-     * @param {AxiosRequest<null>} request 请求参数（实际无需参数）
-     *
-     * @returns {HttpResponse<null> | { count: number }} 待审批申请数量结果或错误信息
-     * */
     // @ts-ignore
     @route("/application/pending-approval-count", "GET")
-    getPendingApprovalCount(request: EmptyRequest): RouteReturn<{ count: number }, [UnauthorizedResponse]> {
-        const info = MockServer.parseToken(request);
+    async getPendingApprovalCount(
+        request: EmptyRequest
+    ): Promise<RouteReturn<{ count: number }, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
 
-        if (!info) return { code: 401, msg: "请先登录", data: null };
+        if (!employeeId) return { code: 401, msg: "请先登录" };
 
-        return { count: Math.floor(Math.random() * 5) };
+        const currentUser = await employeeRepo.findOne({ where: { employeeId } });
+
+        if (!currentUser) return { count: 0 };
+
+        let whereCondition = {};
+
+        if (currentUser.role === RoleType.ADMIN)
+            // 管理员可查看所有待审批
+            whereCondition = { status: ApplicationStatus.PENDING };
+        else if (currentUser.role === RoleType.LEADER)
+            // 部门主管查看本部门员工申请
+            whereCondition = { status: ApplicationStatus.PENDING, department: { deptId: currentUser.deptId } };
+        else return { count: 0 };
+
+        const count = await applicationRepo.count({ where: whereCondition, relations: ["employee"] });
+
+        return { count };
     }
 
-    /**
-     * @summary 提交申请
-     * @desc 先检查token，处理后返回提交结果。
-     *
-     * @param {AxiosRequest<SubmitApplicationData>} request 请求参数
-     *
-     * @returns {HttpResponse<null> | any} 提交结果或错误信息
-     * */
     // @ts-ignore
     @route("/application/submit", "POST")
-    applicationCreate(request: ApplicationCreateRequest): RouteReturn<ApplicationCreateResponse, [UnauthorizedResponse]> {
-        const userId = this.getCurrentUserId(request);
-        if (!userId) return { code: 401, msg: "请先登录", data: null };
+    async applicationCreate(
+        request: ApplicationCreateRequest
+    ): Promise<RouteReturn<ApplicationCreateResponse, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+
+        if (!employeeId) return { code: 401, msg: "请先登录" };
 
         const { data } = request.body;
-        const newApp = {
-            appId: Date.now() + Math.floor(Math.random() * 10000),
+
+        const newApp = applicationRepo.create({
+            employeeId,
             ...data,
-            status: 0, // 待审批
-            createTime: new Date().toISOString()
+            status: ApplicationStatus.PENDING,
+            createTime: new Date()
+        });
+
+        await applicationRepo.save(newApp);
+
+        return {
+            ...newApp,
+            startTime: newApp.startTime,
+            endTime: newApp.endTime,
+            createTime: newApp.createTime.toISOString()
         };
-
-        const userApps = this.getUserApplications(userId);
-        userApps.unshift(newApp); // 最新的在前
-
-        return newApp;
     }
 
-    /**
-     * @summary 获取用户的申请列表
-     * @desc 先检查token，然后随机生成申请列表。
-     *
-     * @param {AxiosRequest<null>} request 请求参数（实际无需参数）
-     *
-     * @returns {HttpResponse<null> | MyApplicationItem[]} 申请列表结果或错误信息
-     * */
     // @ts-ignore
     @route("/application/my-applications", "GET")
-    getMyApplications(request: EmptyRequest): RouteReturn<GetApplicationsResponse, [UnauthorizedResponse]> {
-        const userId = this.getCurrentUserId(request);
-        if (!userId) return { code: 401, msg: "请先登录", data: null };
+    async getMyApplications(
+        request: EmptyRequest
+    ): Promise<RouteReturn<GetApplicationsResponse, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
 
-        const userApps = this.getUserApplications(userId);
-        // 可选：按创建时间倒序排列
-        return {
-            list: userApps.sort((a, b) => new Date(b.createTime).getTime() - new Date(a.createTime).getTime()),
-            total: userApps.length,
-            page: 1,
-            pageSize: 10,
-            totalPages: 1
-        };
-    }
+        if (!employeeId) return { code: 401, msg: "请先登录" };
 
-    /**
-     * @summary 获取用户的某条申请详情
-     * @desc 先检查token，然后随机生成申请详情。
-     *
-     * @param {AxiosRequest<number>} request 请求参数（实际为申请ID）
-     *
-     * @returns {HttpResponse<null> | MyApplicationItem} 申请详情结果或错误信息
-     * */
-    // @ts-ignore
-    @route("/application/:appId/cancel", "PUT")
-    cancelApplication(request: EmptyRequest): RouteReturn<any> {
-        const userId = this.getCurrentUserId(request);
-        if (!userId) return { code: 401, msg: "请先登录", data: null };
+        const page = Number(request.query.page) || 1;
+        const size = Number(request.query.size) || 10;
 
-        const appId = parseInt(request.params.appId);
-        const userApps = this.getUserApplications(userId);
-        const appIndex = userApps.findIndex(a => a.appId === appId);
+        const [list, total] = await applicationRepo.findAndCount({
+            where: { employeeId },
+            order: { createTime: "DESC" },
+            skip: (page - 1) * size,
+            take: size
+        });
 
-        if (appIndex !== -1 && userApps[appIndex].status === 0) {
-            userApps[appIndex].status = 3; // 已撤销
-            return null;
-        }
-        return { code: 400, msg: "无法撤销", data: null };
-    }
-
-    /**
-     * @summary 获取待审批申请列表
-     * @desc 先检查token，然后随机生成待审批申请列表。
-     *
-     * @param {AxiosRequest<null>} request 请求参数（实际无需参数）
-     *
-     * @returns {HttpResponse<null> | Array<{ appId: number; applicantName: string; appType: number; createTime: string }>} 待审批申请列表结果或错误信息
-     * */
-    // @ts-ignore
-    @route("/application/pending-list", "GET")
-    getPendingApprovalList(request: EmptyRequest): RouteReturn<PendingApprovalListResponse, [UnauthorizedResponse]
-    > {
-        const info = MockServer.parseToken(request);
-
-        if (!info) return { code: 401, msg: "请先登录", data: null };
-
-        const types = ["请假", "加班", "外勤", "补卡"];
-        const names = ["张三", "李四", "王五", "赵六"];
-        const count = Math.floor(Math.random() * 4);
-
-        const list = Array.from({ length: count }, (_, i) => ({
-            appId: i + 1,
-            applicantName: names[Math.floor(Math.random() * names.length)]!,
-            appType: Math.floor(Math.random() * 4),
-            createTime: new Date(Date.now() - Math.random() * 86400000).toISOString()
+        const formattedList = list.map(app => ({
+            ...app,
+            startTime: app.startTime.toISOString(),
+            endTime: app.endTime.toISOString(),
+            createTime: app.createTime.toISOString()
         }));
 
         return {
-            list,
-            total: list.length,
-            page: 1,
-            pageSize: 10,
-            totalPages: 1
+            list: formattedList,
+            total,
+            page,
+            pageSize: size,
+            totalPages: Math.ceil(total / size)
         };
+    }
+
+    // @ts-ignore
+    @route("/application/:appId/cancel", "PUT")
+    async cancelApplication(request: EmptyRequest): Promise<RouteReturn<any>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+
+        if (!employeeId) return { code: 401, msg: "请先登录" };
+
+        const appId = parseInt(request.params.appId);
+
+        const app = await applicationRepo.findOne({ where: { appId, employeeId } });
+
+        if (!app || app.status !== ApplicationStatus.PENDING) return { code: 400, msg: "无法撤销" };
+
+        app.status = ApplicationStatus.CANCELLED;
+
+        await applicationRepo.save(app);
+
+        return null;
+    }
+
+    // @ts-ignore
+    @route("/application/pending-list", "GET")
+    async getPendingApprovalList(
+        request: EmptyRequest
+    ): Promise<RouteReturn<PendingApprovalListResponse, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+
+        if (!employeeId) return { code: 401, msg: "请先登录" };
+
+        const page = Number(request.query.page) || 1;
+        const size = Number(request.query.size) || 10;
+
+        return await this.applicationService.getPendingApprovalList(employeeId, page, size);
     }
 
     /* ==================== 账号相关 ==================== */
 
     // @ts-ignore
     @route("/account/list", "GET")
-    getAccountList(request: AccountListRequest): RouteReturn<AccountListResponse, [UnauthorizedResponse]> {
-        const info = MockServer.parseToken(request);
+    async getAccountList(
+        request: AccountListRequest
+    ): Promise<RouteReturn<AccountListResponse, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+        if (!employeeId) return { code: 401, msg: "请先登录" };
 
-        if (!info) return { code: 401, msg: "请先登录", data: null };
+        const page = Number(request.query.page) || 1;
+        const size = Number(request.query.size) || 10;
+        const keyword = request.query.keyword;
 
-        const params = request.query;
+        let queryBuilder = employeeRepo.createQueryBuilder("emp").leftJoinAndSelect("emp.department", "dept");
 
-        return {
-            list: this.userList.map(u => {
-                const { passwordHash, salt, ...rest } = u;
-
-                return rest;
-            }),
-            total: this.userList.length,
-            page: params.page,
-            pageSize: params.size,
-            totalPages: Math.ceil(this.userList.length / params.size)
-        };
-    }
-
-    /* ==================== 打卡相关 ==================== */
-
-    /**
-     * @summary 进行打卡
-     * @desc 先检查token，但模拟时不做实际打卡，只返回成功。
-     *
-     * @param {AxiosRequest<ClockData>} request 请求参数
-     *
-     * @returns {HttpResponse<null> | boolean} 打卡结果或错误信息
-     * */
-    // @ts-ignore
-    @route("/clock/record", "POST")
-    checkIn(request: ClockRequest): RouteReturn<boolean, [UnauthorizedResponse]> {
-        const info = MockServer.parseToken(request);
-
-        return info ? true : { code: 401, msg: "请先登录", data: null };
-    }
-
-    /* ==================== 其它 ==================== */
-
-    /**
-     * @summary 获取位置信息
-     * @desc 先检查token，然后随机返回位置信息。
-     *
-     * @param {AxiosRequest<number>} request 请求参数（实际为位置ID）
-     *
-     * @returns {HttpResponse<null> | LocationInfoResult} 位置信息结果或错误信息
-     * */
-    // @ts-ignore
-    @route("/location", "GET")
-    getLocation(
-        request: LocationInfoRequest
-    ): RouteReturn<LocationInfoResponse, [UnauthorizedResponse, LocationNotExistsResponse]> {
-        const info = MockServer.parseToken(request);
-
-        if (!info) return { code: 401, msg: "请先登录", data: null };
-
-        const locationId: typeof request.query = parseInt(request.query as unknown as string);
-
-        const location = this.locations[locationId - 1];
-
-        return location || { code: 404, msg: "位置信息不存在", data: null };
-    }
-
-    /**
-     * @summary 上传文件
-     * @desc 先检查token，然后随机返回上传结果。
-     *
-     * @param {AxiosRequest<FormData>} request 请求参数（实际为文件）
-     *
-     * @returns {HttpResponse<null> | string} 上传结果或错误信息
-     * */
-    // @ts-ignore
-    @route("/upload", "POST")
-    upload(request: UploadRequest): RouteReturn<UploadResponse, [UnauthorizedResponse]> {
-        const info = MockServer.parseToken(request);
-
-        if (!info) return { code: 401, msg: "请先登录", data: null };
-
-        const { data: file } = request.body;
-
-        return "/file-url";
-    }
-
-    /**
-     * @summary 获取通知列表
-     * @desc 先检查token，然后随机返回通知列表。
-     *
-     * @param {AxiosRequest<null>} request 请求参数（实际无需参数）
-     *
-     * @returns {HttpResponse<null> | Array<{ id: number; title: string; publishTime: string }>} 通知列表结果或错误信息
-     * */
-    // @ts-ignore
-    @route("/notices", "GET")
-    getNotices(request: NoticesReqeust): RouteReturn<NoticesResponse, [UnauthorizedResponse]> {
-        const info = MockServer.parseToken(request);
-
-        if (!info) return { code: 401, msg: "请先登录", data: null };
-
-        return {
-            list: [
-                { id: 1, title: "关于五一劳动节放假安排的通知", publishTime: "2026-04-18" },
-                { id: 2, title: "考勤系统升级维护公告", publishTime: "2026-04-15" },
-                { id: 3, title: "新员工入职培训通知", publishTime: "2026-04-10" }
-            ],
-            total: 3,
-            page: 1,
-            pageSize: 10,
-            totalPages: 1
-        };
-    }
-
-    /* ==================== 辅助方法 ==================== */
-
-    static parseToken<T>(request: HttpRequest<T>): Nullable<{ uid: number; empNo: string }> {
-        const authHeader = request.headers.authorization;
-
-        const token = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null;
-
-        if (token) {
-            const [uid, empNo] = token.split("-");
-
-            return { uid: Number(uid), empNo: empNo! };
+        if (keyword) {
+            queryBuilder = queryBuilder.where("emp.empNo LIKE :keyword OR emp.name LIKE :keyword", {
+                keyword: `%${keyword}%`
+            });
         }
+
+        const [list, total] = await queryBuilder
+            .skip((page - 1) * size)
+            .take(size)
+            .getManyAndCount();
+
+        const safeList = list.map(({ passwordHash, ...rest }) => ({
+            ...rest,
+            deptName: rest.department?.deptName || ""
+        }));
+
+        return {
+            list: safeList,
+            total,
+            page,
+            pageSize: size,
+            totalPages: Math.ceil(total / size)
+        };
+    }
+
+    @route("/admin/employees", "POST")
+    async createEmployee(request: AccountCreateRequest): Promise<RouteReturn<AccountInfo, [UnauthorizedResponse]>> {
+        const currentId = this.getCurrentEmployeeId(request);
+        if (!currentId) return { code: 401, msg: "请先登录" };
+
+        const { data } = request.body;
+        const { empNo, name, role, deptId, password = "123456" } = data;
+
+        // 检查工号是否已存在
+        const exist = await employeeRepo.findOne({ where: { empNo } });
+        if (exist) return { code: 400, msg: "工号已存在", data: null };
+
+        const passwordHash = await hashPassword(password);
+
+        const newEmployee = employeeRepo.create({
+            empNo,
+            name,
+            role,
+            deptId,
+            passwordHash,
+            status: StatusType.ENABLED
+        });
+        await employeeRepo.save(newEmployee);
+
+        // 返回创建后的信息（不含密码）
+        const { passwordHash: _, ...info } = newEmployee;
+        const dept = await departmentRepo.findOne({ where: { deptId } });
+        (info as any).deptName = dept?.deptName || "";
+
+        return info as AccountInfo;
+    }
+
+    // @ts-ignore
+    @route("/admin/employees/:employeeId", "PUT")
+    async updateEmployee(request: AccountUpdateRequest): Promise<RouteReturn<void, [UnauthorizedResponse]>> {
+        const currentId = this.getCurrentEmployeeId(request);
+        if (!currentId) return { code: 401, msg: "请先登录" };
+
+        const employeeId = parseInt(request.params.employeeId);
+        const { data } = request.body;
+        const { name, role, deptId, status } = data;
+
+        const employee = await employeeRepo.findOne({ where: { employeeId } });
+        if (!employee) return { code: 404, msg: "员工不存在", data: null };
+
+        if (name !== undefined) employee.name = name;
+        if (role !== undefined) employee.role = role;
+        if (deptId !== undefined) employee.deptId = deptId;
+        if (status !== undefined) employee.status = status;
+
+        await employeeRepo.save(employee);
 
         return null;
     }
 
-    /**
-     * 生成一天内的所有打卡时段
-     * @param date 目标日期
-     * @returns 该日的打卡时段列表
-     */
-    private generateDayStatus(date: Date): TodayAttendanceStatusItem[] {
-        const dayOfWeek = date.getDay();
-        if (dayOfWeek === 0 || dayOfWeek === 6) return [];
+    // @ts-ignore
+    @route("/admin/employees/:employeeId/reset-password", "PUT")
+    async resetPassword(request: ResetPasswordRequest): Promise<RouteReturn<void, [UnauthorizedResponse]>> {
+        const currentId = this.getCurrentEmployeeId(request);
+        if (!currentId) return { code: 401, msg: "请先登录" };
 
-        const dayStart = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), 0, 0, 0));
-        const dayEnd = new Date(
-            Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), 23, 59, 59, 999)
-        );
+        const employeeId = parseInt(request.params.employeeId);
+        const employee = await employeeRepo.findOne({ where: { employeeId } });
+        if (!employee) return { code: 404, msg: "员工不存在", data: null };
 
-        const segmentCount = Math.floor(Math.random() * 4) + 1; // 1-4个时段
-        const timePairs = genRandomDatePairs(dayStart, dayEnd, segmentCount);
+        const defaultPassword = "123456";
+        employee.passwordHash = await hashPassword(defaultPassword);
+        await employeeRepo.save(employee);
+        return null;
+    }
 
-        return timePairs.map((pair, i) => {
-            const state = randomEnumByWeightMap(StatusType, STATE_WEIGHT_MAP);
+    // @ts-ignore
+    @route("/admin/employees/:employeeId/status", "PUT")
+    async toggleEmployeeStatus(request: ToggleStatusRequest): Promise<RouteReturn<void, [UnauthorizedResponse]>> {
+        const currentId = this.getCurrentEmployeeId(request);
+        if (!currentId) return { code: 401, msg: "请先登录" };
 
-            // 构建符合 TodayStatusItem 的对象（根据需要可能是 Start/End/All 类型）
-            return {
-                locationId: Math.floor(Math.random() * this.locations.length),
-                name: `打卡${i + 1}`,
-                state: state,
-                startTime: pair.start,
-                endTime: pair.end
-            };
+        const employeeId = parseInt(request.params.employeeId);
+        const { data } = request.body;
+        const { status } = data; // status 为 StatusType
+
+        const employee = await employeeRepo.findOne({ where: { employeeId } });
+        if (!employee) return { code: 404, msg: "员工不存在", data: null };
+
+        employee.status = status;
+        await employeeRepo.save(employee);
+        return null;
+    }
+
+    /* ==================== 部门相关 ==================== */
+
+    // @ts-ignore
+    @route("/admin/departments", "GET")
+    async getDepartments(
+        request: EmptyRequest
+    ): Promise<RouteReturn<{ deptId: number; deptName: string }[], [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+        if (!employeeId) return { code: 401, msg: "请先登录" };
+
+        const depts = await departmentRepo.find({
+            select: ["deptId", "deptName"],
+            where: { status: 1 }
         });
+        return depts;
     }
 
-    /**
-     * 初始化整月打卡数据
-     * @param year 年份
-     * @param month 月份（1-12）
-     */
-    private initMonthlyData(year: number, month: number): void {
-        const firstDay = new Date(year, month - 1, 1);
-        const lastDay = new Date(year, month, 0);
+    /* ==================== 打卡相关 ==================== */
 
-        for (let d = firstDay; d <= lastDay; d.setDate(d.getDate() + 1)) {
-            const currentDate = new Date(d);
-            const dateKey = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, "0")}-${String(currentDate.getDate()).padStart(2, "0")}`;
-            const dayStatus = this.generateDayStatus(currentDate);
+    // @ts-ignore
+    @route("/clock/record", "POST")
+    async checkIn(request: ClockRequest): Promise<RouteReturn<boolean, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
 
-            const clockTime =
-                dayStatus.length > 0 ? dayStatus[0]!.startTime : new Date(currentDate.setHours(0, 0, 0, 0));
+        if (!employeeId) return { code: 401, msg: "请先登录" };
 
-            this.monthlyData.set(dateKey, {
-                date: dateKey,
-                clockTime: clockTime,
-                status: dayStatus
-            });
-        }
+        const { longitude, latitude, locationId, time } = request.body.data;
+
+        const clockRecord = clockRecordRepo.create({
+            employeeId,
+            clockDate: new Date(time).toISOString().slice(0, 10),
+            clockTime: new Date(time),
+            clockType: 0, // 0上班 1下班，具体规则可扩展
+            longitude,
+            latitude,
+            location: locationId.toString(),
+            isValid: 1,
+            status: 0
+        });
+
+        await clockRecordRepo.save(clockRecord);
+
+        return true;
     }
 
-    /**
-     * 判断是否为未来日期（不包含今天）
-     */
-    private isFutureDate(date: Date): boolean {
-        const today = new Date();
-        today.setUTCHours(0, 0, 0, 0);
-        return date.getTime() > today.getTime();
+    /* ==================== 其它 ==================== */
+
+    // @ts-ignore
+    @route("/location", "GET")
+    async getLocation(
+        request: LocationInfoRequest
+    ): Promise<RouteReturn<LocationInfoResponse, [UnauthorizedResponse, LocationNotExistsResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+
+        if (!employeeId) return { code: 401, msg: "请先登录" };
+
+        const locationId = request.query.locationId;
+
+        const location = await locationRepo.findOne({ where: { locId: locationId } });
+
+        return location || { code: 404, msg: "位置信息不存在", data: null };
     }
 
-    /**
-     * 根据当前时间动态计算时段的状态
-     * @param item 原始时段（state 为 NORMAL/LATE/ABSENT/VACATION）
-     * @param now 当前时间
-     * @returns 更新 state 后的时段
-     */
-    private computeTodayStatusItem(item: TodayAttendanceStatusItem, now: Date): TodayAttendanceStatusItem {
-        const start = item.startTime as Date;
-        const end = item.endTime as Date;
+    // @ts-ignore
+    @route("/upload", "POST")
+    async upload(request: UploadRequest): Promise<RouteReturn<UploadResponse, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
 
-        if (now >= start && now <= end) return { ...item, state: StatusType.CURRENT };
-        else if (now < start) return { ...item, state: StatusType.FUTURE };
+        if (!employeeId) return { code: 401, msg: "请先登录" };
 
-        return item;
+        return "/file-url";
     }
 
-    /**
-     * 将时段状态设为 FUTURE（用于未来日期）
-     */
-    private makeFutureStatus(item: TodayAttendanceStatusItem): TodayAttendanceStatusItem {
-        return { ...item, state: StatusType.FUTURE };
-    }
-
-    private getCurrentUserId(request: HttpRequestWithData<any>): number | null {
-        const info = MockServer.parseToken(request);
-        return info?.uid ?? null;
-    }
-
-    // 辅助方法：获取当前用户的申请列表（懒创建）
-    private getUserApplications(userId: number): any[] {
-        if (!this.userApplications.has(userId)) this.userApplications.set(userId, []);
-
-        return this.userApplications.get(userId)!;
-    }
-
-    private generateRandomApplication(userId: number, index: number): any {
-        const appTypes = [
-            ApplicationType.LEAVE,
-            ApplicationType.OVERTIME,
-            ApplicationType.FIELD_WORK,
-            ApplicationType.MAKEUP
-        ];
-        const appType = randomChoice(appTypes)!;
-        const now = new Date();
-        const startTime = randomTodayTime();
-        let endTime = timeOffset(startTime, 2 * 60 * 60 * 1000); // 默认2小时
-        let extraFields: any = {};
-
-        switch (appType) {
-            case ApplicationType.LEAVE:
-                extraFields.leaveType = randomEnumByWeightMap(LeaveType, {
-                    [LeaveType.ANNUAL]: 5,
-                    [LeaveType.SICK]: 3,
-                    [LeaveType.PERSONAL]: 2
-                });
-                endTime = timeOffset(startTime, 24 * 60 * 60 * 1000 * randomChoice([1, 2, 3])!); // 1-3天
-                break;
-            case ApplicationType.OVERTIME:
-                extraFields.compensation = randomChoice([CompensationType.MONEY, CompensationType.TIME_OFF]);
-                break;
-            case ApplicationType.FIELD_WORK:
-                extraFields.fieldworkLocation = `客户现场${Math.floor(Math.random() * 10) + 1}`;
-                break;
-            case ApplicationType.MAKEUP:
-                extraFields.makeupDate = new Date(startTime).toISOString().slice(0, 10);
-                extraFields.makeupPeriod = randomChoice([MakeupPeriod.MORNING, MakeupPeriod.AFTERNOON]);
-                // 补卡申请的开始和结束时间通常相同（某个时间点）
-                endTime = startTime;
-                break;
-        }
-
-        const statusWeights = [0.5, 0.3, 0.15, 0.05];
-        const status = randomEnumByWeightMap(
-            ApplicationStatus,
-            statusWeights.reduce((acc, w, i) => ({ ...acc, [i]: w }), {})
-        );
-
+    // @ts-ignore
+    @route("/notices", "GET")
+    async getNotices(request: NoticesReqeust): Promise<RouteReturn<NoticesResponse, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+        if (!employeeId) return { code: 401, msg: "请先登录" };
+        const page = Number(request.query.page) || 1;
+        const size = Number(request.query.size) || 10;
+        const [list, total] = await noticeRepo.findAndCount({
+            where: { status: 1 },
+            order: { publishTime: "DESC" },
+            skip: (page - 1) * size,
+            take: size
+        });
         return {
-            appId: userId * 10000 + index,
-            appType,
-            startTime: startTime.toISOString(),
-            endTime: endTime.toISOString(),
-            reason: `这是第${index}条${["请假", "加班", "外勤", "补卡"][appType - 1]}申请，请审批。`,
-            attachmentUrl: Math.random() > 0.7 ? "/uploads/demo.pdf" : "",
-            status,
-            createTime: timeOffset(startTime, -randomChoice([1, 2, 3, 4, 5])! * 24 * 60 * 60 * 1000).toISOString(),
-            ...extraFields
+            list: list.map(n => ({ id: n.id, title: n.title, publishTime: n.publishTime })),
+            total,
+            page,
+            pageSize: size,
+            totalPages: Math.ceil(total / size)
         };
+    }
+
+    /* ==================== 辅助方法 ==================== */
+    protected getCurrentEmployeeId(request: any): Nullable<number> {
+        const employee = extractUserFromRequest(request);
+
+        return employee?.employeeId ?? null;
     }
 }
 

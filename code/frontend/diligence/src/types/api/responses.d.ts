@@ -18,15 +18,15 @@
 
 import {
     RawMonthlyAttendanceDetailInfo,
-    RawTodayAttendanceStatusItem,
+    RawDailyAttendanceStatusItem,
     MonthlyAttendanceDetailInfo,
-    TodayAttendanceStatusItem,
+    DailyAttendanceStatusItem,
+    PendingApprovalItem,
+    ApplicationItem,
     LocationInfo,
     AccountInfo,
-    UserInfo,
-    ApplicationItem,
     NoticesItem,
-    PendingApprovalItem
+    UserInfo
 } from "./schemas.d";
 
 /**
@@ -42,7 +42,7 @@ import {
 export interface HttpResponse<T = unknown> {
     code: number;
     msg: string;
-    data: T;
+    data?: T;
 }
 
 export interface PaginatedResult<T = unknown> {
@@ -62,7 +62,6 @@ interface ErrorResponse<C, M> extends HttpResponse<null> {
 
 export type UsernameOrPasswordErrorResponse = ErrorResponse<401, "用户名或密码错误">;
 
-
 export type UnauthorizedResponse = ErrorResponse<401, "请先登录">;
 
 export type UserNotExistsResponse = ErrorResponse<404, "用户不存在">;
@@ -70,6 +69,8 @@ export type UserNotExistsResponse = ErrorResponse<404, "用户不存在">;
 export type LocationNotExistsResponse = ErrorResponse<404, "位置信息不存在">;
 
 export type ParamsErrorResponse = ErrorResponse<400, "参数错误">;
+
+export type AccountBanResponse = ErrorResponse<403, "账号已被禁用">;
 
 // ==================== 认证相关 ====================
 
@@ -105,20 +106,20 @@ export type FetchUserInfoResponse = HttpResponse<FetchUserInfoResult>;
  *
  * @summary 未经处理的今日状态响应参数接口
  *
- * @property {RawTodayAttendanceStatusItem[]} status 今日状态列表
+ * @property {RawDailyAttendanceStatusItem[]} status 今日状态列表
  * */
 export interface RawTodayAttendanceStatusResult {
-    status: RawTodayAttendanceStatusItem[];
+    status: RawDailyAttendanceStatusItem[];
 }
 
 /** @interface TodayAttendanceStatusResult
  *
  * @summary 经过js格式处理的今日状态响应参数接口
  *
- * @property {TodayAttendanceStatusItem[]} status 今日状态列表
+ * @property {DailyAttendanceStatusItem[]} status 今日状态列表
  * */
 export interface TodayAttendanceStatusResult {
-    status: TodayAttendanceStatusItem[];
+    status: DailyAttendanceStatusItem[];
 }
 
 export type TodayAttendanceStatusResponse = HttpResponse<TodayAttendanceStatusResult>;
@@ -175,6 +176,7 @@ export type PendingApprovalListResponse = HttpResponse<PendingApprovalListResult
 export type AccountListResult = PaginatedResult<AccountInfo>;
 
 export type AccountListResponse = HttpResponse<AccountListResult>;
+
 
 // ====================  其它  ====================
 

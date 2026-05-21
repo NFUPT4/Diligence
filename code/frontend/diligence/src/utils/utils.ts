@@ -343,3 +343,47 @@ export function cache(options?: CacheOptions) {
         return descriptor;
     };
 }
+
+
+type DateLike = Date | string | number;
+export function toDate(date: DateLike): Date {
+    if (!(date instanceof Date))
+        return new Date(date);
+
+    return date;
+}
+
+
+export function timeInDuration(time: DateLike, start: DateLike, end: DateLike): boolean {
+    const startDate = toDate(start);
+    const endDate = toDate(end);
+    const nowDate = toDate(time);
+
+    return startDate <= nowDate && nowDate <= endDate;
+}
+
+type TimeRange = { start: DateLike, end: DateLike };
+
+export function timeInDurations(time: DateLike, durations: Array<TimeRange>): boolean {
+    return durations.some(d => timeInDuration(time, d.start, d.end));
+}
+
+
+export function durationInDuration(short: TimeRange, long: TimeRange): boolean {
+    return toDate(long.start) <= toDate(short.start) && toDate(short.end) <= toDate(long.end);
+}
+
+
+export function durationInDurations(short: TimeRange, longs: Array<TimeRange>): boolean {
+    return longs.some(long => durationInDuration(short, long));
+}
+
+
+export function timesIncludeDuration(times: Array<DateLike>, duration: TimeRange): boolean {
+    return times.some(time => timeInDuration(time, duration.start, duration.end));
+}
+
+
+export function extractTime(date: Date): string {
+    return date.toTimeString().slice(0, 8); // "09:00:00"
+}

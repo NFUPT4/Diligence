@@ -16,7 +16,7 @@
  * @copyrigh-t CC BY-NC-SA 2026. All rights reserved.
  * */
 import { IncomingMessage, ServerResponse } from "node:http";
-import type { HttpResponse } from "@/types/common/api";
+import type { HttpResponse } from "@/types/api";
 
 type RequestMethods = "GET" | "POST" | "PUT" | "DELETE" | "HEAD" | "OPTIONS" | "PATCH";
 
@@ -43,9 +43,9 @@ function isHttpResponse<T>(obj: any): obj is HttpResponse<T extends { data: infe
 }
 
 function unifiedResponse<This, Args extends any[], R = any>(fn: (this: This, ...args: Args) => R) {
-    return function getFunc(this: This, ...args: Args) {
+    return async function getFunc(this: This, ...args: Args) {
         try {
-            const result = fn.apply(this, args);
+            const result = await fn.apply(this, args);
 
             if (isHttpResponse<{ data: R }>(result)) return result;
 
@@ -53,7 +53,7 @@ function unifiedResponse<This, Args extends any[], R = any>(fn: (this: This, ...
         } catch (error) {
             console.error(error);
 
-            return httpResponse<null>(null, 500, "Internal Server Error");
+            return httpResponse<null>(null, 500, `Internal Server Error in ${fn.name}`);
         }
     };
 }
@@ -63,9 +63,12 @@ export function route<This, Args extends any[], R = any>(
     method: RequestMethods = "GET",
     fixed: boolean = false
 ) {
+
     return function getFunc(this: This, ...args: any[]): (...args: Args) => R {
         // 装饰器工厂
+
         function funcFectory(this: undefined, fn: (this: This, ...args: Args) => R) {
+
             function wrapper(
                 this: This,
                 ...params: Args

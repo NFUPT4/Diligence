@@ -3,7 +3,8 @@
         "role": {
             "0": "员工",
             "1": "管理员",
-            "2": "人事"
+            "2": "部门领导",
+            "3": "人事"
         }
     },
     "common": {
@@ -267,7 +268,8 @@
             "required-compensation": "请选择加班补偿",
             "required-location": "请选择外勤地点",
             "required-makeup-date": "请选择补卡日期",
-            "required-makeup-period": "请选择补卡时段"
+            "required-makeup-period": "请选择补卡时段",
+            "submitted-at": "提交时间"
         },
         "script": {
             "submit-success": "申请已提交！",
@@ -276,7 +278,10 @@
             "cancel-confirm": "确定要撤销该申请吗？",
             "fetch-failed": "获取申请记录失败",
             "upload-success": "上传成功",
-            "upload-failed": "上传失败"
+            "upload-failed": "上传失败",
+            "invalid-type": "错误的文件类型",
+            "file-too-large": "文件大小不能超过10MB",
+            "cancel-title": "撤销申请"
         }
     },
     "employee-management": {

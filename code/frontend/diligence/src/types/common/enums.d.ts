@@ -16,7 +16,7 @@
  * @copyright CC BY-NC-SA 2026. All rights reserved.
  * */
 
-export enum StatusType {
+export enum ClockStateType {
     /** 正常 */
     NORMAL,
     /** 迟到 */
@@ -29,6 +29,12 @@ export enum StatusType {
     CURRENT,
     /** 将来 */
     FUTURE
+}
+
+
+export enum StatusType {
+    DISABLED,
+    ENABLED
 }
 
 
@@ -66,5 +72,21 @@ export enum ApplicationStatus {
 export enum RoleType {
     EMPLOYEE,
     ADMIN,
+    LEADER,
     HR
+}
+
+
+export enum RuleType {
+    MULTI_SLOT, // 自定义多时段打卡
+    TOTAL_HOURS // 满足总时长式打卡
+}
+
+
+export enum WorkSessionType {
+    RUNING,
+    NORMAL,
+    ABSENCE,
+    VACATION,
+    EXCEPTION
 }
