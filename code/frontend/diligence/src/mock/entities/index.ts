@@ -23,6 +23,7 @@ export { Department } from "./department";
 export { Location } from "./location";
 export { Employee } from "./employee";
 export { Notice } from "./notice";
+export { Position } from "./position";
 export { RuleSlot } from "./ruleSlot";
 export { RuleTotal } from "./ruleTotal";
 export { WorkSession } from "./workSession";
