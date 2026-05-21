@@ -29,6 +29,7 @@ import {
     RuleTotal,
     Location,
     RuleSlot,
+    Position,
     Notice
 } from "@/mock/entities";
 
@@ -50,7 +51,8 @@ export const AppDataSource = new DataSource({
         Notice,
         RuleSlot,
         RuleTotal,
-        WorkSession
+        WorkSession,
+        Position
     ]
 });
 
@@ -67,6 +69,7 @@ export const noticeRepo = AppDataSource.getRepository(Notice);
 export const ruleSlotsRepo = AppDataSource.getRepository(RuleSlot);
 export const ruleTotalRepo = AppDataSource.getRepository(RuleTotal);
 export const workSessionRepo = AppDataSource.getRepository(WorkSession);
+export const positionRepo = AppDataSource.getRepository(Position);
 
 
 import { seedDatabase } from "@/mock/seed";
