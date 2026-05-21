@@ -6,16 +6,16 @@
  * purposes is prohibited without the organization's permission. If you have any questions or require
  * permission, please contact NFUPT4 https://gitee.com/nfupt4.
  */
-
+import "reflect-metadata";
 import { ElementPlusResolver } from "unplugin-vue-components/resolvers";
-import { defineConfig, type UserConfig } from "vite";
 import Components from "unplugin-vue-components/vite";
+import { defineConfig, type UserConfig } from "vite";
 import vueDevTools from "vite-plugin-vue-devtools";
 import AutoImport from "unplugin-auto-import/vite";
 import { fileURLToPath, URL } from "node:url";
-import { viteMockServe } from "vite-plugin-mock";
+import { IncomingMessage } from "node:http";
+import customMockPlugin from "./mock";
 import vue from "@vitejs/plugin-vue";
-
 
 // https://vitejs.dev/config/
 export default defineConfig(({ command }): UserConfig => {
@@ -27,6 +27,7 @@ export default defineConfig(({ command }): UserConfig => {
         css: {
             preprocessorOptions: {
                 sass: {
+                    // @ts-ignore
                     api: "modern-compiler"
                 }
             }
@@ -38,16 +39,15 @@ export default defineConfig(({ command }): UserConfig => {
                 }
             }),
             vueDevTools(),
-            // Mock 插件：开发环境启用，生产环境关闭
-            viteMockServe({
-                mockPath: "./src/mock",
-                enable: command === "serve" // 只在开发时启用 mock
-            }),
             AutoImport({
                 resolvers: [ElementPlusResolver()]
             }),
             Components({
                 resolvers: [ElementPlusResolver()]
+            }),
+            customMockPlugin({
+                mockEntry: './src/mock/api.ts',
+                apiPrefix: '/api/v1'
             })
         ],
         resolve: {
@@ -66,17 +66,9 @@ export default defineConfig(({ command }): UserConfig => {
             server: {
                 host: "0.0.0.0",
                 port: 7265,
-                open: true,
-                proxy: {
-                    "/api": {
-                        target: "http://localhost:8080",
-                        changeOrigin: true
-                    }
-                }
+                open: true
             }
         };
-
-
     // 生产环境专属配置
     else
         return {
@@ -94,5 +86,4 @@ export default defineConfig(({ command }): UserConfig => {
                 }
             }
         };
-
 });

@@ -31,12 +31,12 @@ import lombok.Data;
 public class HttpResponse<T> {
 
     private int code;
-    private String message;
+    private String msg;
     private T data;
 
     /** 快速构建成功响应（状态码 200） */
     public static <T> HttpResponse<T> success(T data) {
-        return new HttpResponse<>(200, "success", data);
+        return new HttpResponse<>(200, "OK", data);
     }
 
     /** 快速构建错误响应 */

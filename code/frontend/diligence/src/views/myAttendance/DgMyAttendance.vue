@@ -113,19 +113,19 @@
      * @todo: 添加移动端底部导航栏
      * */
     import DgReviews from "@/views/home/panel/DgReviews.vue";
+    import DgPageFrame from "@/components/DgPageFrame.vue";
     import DgCalendar from "@/components/DgCalendar.vue";
     import DgPanel from "@/components/DgPanel.vue";
 
-    import type { Nullable } from "@/types/common";
     import type { MonthlyAttendanceDetailInfo } from "@/types/api";
     import { computed, ref, reactive, watch } from "vue";
     import useClockStore from "@/stores/clock.store";
+    import { ClockStateType } from "@/types/common";
     // import useSizeStore from "@/stores/size.store";
+    import type { Nullable } from "@/types/common";
     import { useAsyncState } from "@vueuse/core";
-    import { StatusType } from "@/types/common";
     // import { storeToRefs } from "pinia";
     import { reportApi } from "@/api";
-    import DgPageFrame from "@/components/DgPageFrame.vue";
 
     interface DgCalendarModel {
         year: number;
@@ -155,13 +155,13 @@
     const { state: attendances, execute: attendancesExecute } = useAsyncState(
         async () => {
             // 该天月首
-            const firstDay = new Date(currentDate.year, currentDate.month, 1);
+            const firstDay = new Date(Date.UTC(currentDate.year, currentDate.month, 1));
             // 该天月末
-            const lastDay = new Date(currentDate.year, currentDate.month + 1, 0);
+            const lastDay = new Date(Date.UTC(currentDate.year, currentDate.month + 1, 0));
 
             return reportApi.getPersonalReport({
-                startTime: firstDay,
-                endTime: lastDay
+                startTime: firstDay.toISOString(),
+                endTime: lastDay.toISOString()
             });
         },
         null,
@@ -233,18 +233,18 @@
     };
 
     // 获取状态对应的样式键
-    const stateKey = (state: StatusType): "absent" | "special" | "current" | "future" | "normal" | "unknown" => {
+    const stateKey = (state: ClockStateType): "absent" | "special" | "current" | "future" | "normal" | "unknown" => {
         switch (state) {
-            case StatusType.ABSENT:
+            case ClockStateType.ABSENT:
                 return "absent";
-            case StatusType.LATE:
-            case StatusType.VACATION:
+            case ClockStateType.LATE:
+            case ClockStateType.VACATION:
                 return "special";
-            case StatusType.CURRENT:
+            case ClockStateType.CURRENT:
                 return "current";
-            case StatusType.FUTURE:
+            case ClockStateType.FUTURE:
                 return "future";
-            case StatusType.NORMAL:
+            case ClockStateType.NORMAL:
                 return "normal";
             default:
                 return "unknown";

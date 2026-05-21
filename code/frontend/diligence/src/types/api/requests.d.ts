@@ -16,14 +16,13 @@
  * @copyright CC BY-NC-SA 2026. All rights reserved.
  * */
 
+import { ApplicationType, CompensationType, LeaveType, MakeupPeriod, RoleType, StatusType } from "@/types/common";
 import {
     MonthlyAttendanceDetailQuery,
     LocationInfoQuery,
     AccountListQuery,
     NoticesQuery
 } from "@/types/api/parameters";
-import { ApplicationType, CompensationType, LeaveType, MakeupPeriod } from "@/types/common";
-
 
 /** @interface HttpRequest
  *
@@ -46,7 +45,7 @@ export interface HttpRequest<T = unknown> {
 export interface HttpRequestWithData<T = unknown> extends HttpRequest<T> {
     body: {
         data: T;
-    }
+    };
 }
 
 export type EmptyRequest = HttpRequest<null>;
@@ -58,11 +57,11 @@ export type EmptyRequest = HttpRequest<null>;
  * @summary 登录请求参数接口
  *
  * @property {string} empNo 员工工号
- * @property {string} passwordHash 密码哈希值
+ * @property {string} password 密码明文
  * */
 export interface LoginData {
     empNo: string;
-    passwordHash: string;
+    password: string;
 }
 
 export type LoginRequest = HttpRequestWithData<LoginData>;
@@ -87,17 +86,18 @@ export type ClockRequest = HttpRequestWithData<ClockData>;
 // ==================== 申请相关 ====================
 
 export interface ApplicationCreateData {
-    type: ApplicationType;
+    appType: ApplicationType;
     startTime: string; // ISO datetime string
     endTime: string;
     reason: string;
     attachmentUrl?: string;
-    // 动态字段（根据 appType 决定）
-    leaveType?: LeaveType;
-    compensation?: CompensationType;
-    fieldworkLocation?: string;
-    makeupDate?: string;
-    makeupPeriod?: MakeupPeriod;
+    details: {
+        leaveType?: LeaveType;
+        compensation?: CompensationType;
+        fieldworkLocation?: string;
+        makeupDate?: string;
+        makeupPeriod?: MakeupPeriod;
+    };
 }
 
 export type ApplicationCreateRequest = HttpRequestWithData<ApplicationCreateData>;
@@ -107,6 +107,29 @@ export type ApplicationCreateRequest = HttpRequestWithData<ApplicationCreateData
 export interface AccountListRequest extends HttpRequest<null> {
     query: AccountListQuery;
 }
+
+export interface AccountCreateData {
+    empNo: string;
+    name: string;
+    role: RoleType;
+    deptId: number;
+    password?: string; // 可选，后端可使用默认密码
+}
+
+export type AccountCreateRequest = HttpRequestWithData<AccountCreateData>;
+
+export interface AccountUpdateData {
+    name?: string;
+    role?: RoleType;
+    deptId?: number;
+    status?: StatusType;
+}
+
+export type AccountUpdateRequest = HttpRequestWithData<AccountUpdateData>;
+
+export type ResetPasswordRequest = HttpRequest<null>;
+
+export type ToggleStatusRequest = HttpRequestWithData<{ status: StatusType }>;
 
 // ====================  其它  ======================
 

@@ -30,10 +30,10 @@
             label-position="left">
             <!-- 申请类型 -->
             <el-form-item
-                prop="type"
+                prop="appType"
                 :label="$t(LOCAL('app-type'))">
                 <dg-select
-                    v-model="form.type"
+                    v-model="form.appType"
                     :placeholder="$t(LOCAL('app-type'))">
                     <el-option
                         v-for="item in typeOptions"
@@ -47,10 +47,10 @@
             <div class="dac-form-dynamic">
                 <!-- 请假类型字段 -->
                 <el-form-item
-                    v-if="form.type === ApplicationType.LEAVE"
+                    v-if="form.appType === ApplicationType.LEAVE"
                     :label="$t(LOCAL('leave-type'))"
-                    prop="leaveType">
-                    <dg-select v-model="form.leaveType">
+                    prop="details.leaveType">
+                    <dg-select v-model="form.details.leaveType">
                         <el-option
                             v-for="item in leaveOptions"
                             :key="item.value"
@@ -61,10 +61,10 @@
 
                 <!-- 加班补偿字段 -->
                 <el-form-item
-                    v-if="form.type === ApplicationType.OVERTIME"
+                    v-if="form.appType === ApplicationType.OVERTIME"
                     :label="$t(LOCAL('compensation'))"
-                    prop="compensation">
-                    <dg-select v-model="form.compensation">
+                    prop="details.compensation">
+                    <dg-select v-model="form.details.compensation">
                         <el-option
                             v-for="item in compensationOptions"
                             :key="item.value"
@@ -75,30 +75,30 @@
 
                 <!-- 外勤地点字段 -->
                 <el-form-item
-                    v-if="form.type === ApplicationType.FIELD_WORK"
+                    v-if="form.appType === ApplicationType.FIELD_WORK"
                     :label="$t(LOCAL('fieldwork-location'))"
-                    prop="fieldworkLocation">
+                    prop="details.fieldworkLocation">
                     <dg-float-input
                         style="width: 100%"
-                        v-model="form.fieldworkLocation"
+                        v-model="form.details.fieldworkLocation"
                         :placeholder="$t(LOCAL('enter-location'))" />
                 </el-form-item>
 
                 <!-- 补卡字段 -->
-                <template v-if="form.type === ApplicationType.MAKEUP">
+                <template v-if="form.appType === ApplicationType.MAKEUP">
                     <el-form-item
                         :label="$t(LOCAL('makeup-date'))"
-                        prop="makeupDate">
+                        prop="details.makeupDate">
                         <el-date-picker
-                            v-model="form.makeupDate"
+                            v-model="form.details.makeupDate"
                             type="date"
                             :placeholder="$t(LOCAL('select-date'))"
                             value-format="YYYY-MM-DD" />
                     </el-form-item>
                     <el-form-item
                         :label="$t(LOCAL('makeup-period'))"
-                        prop="makeupPeriod">
-                        <dg-select v-model="form.makeupPeriod">
+                        prop="details.makeupPeriod">
+                        <dg-select v-model="form.details.makeupPeriod">
                             <el-option
                                 :label="$t(LOCAL('period-morning'))"
                                 :value="MakeupPeriod.MORNING" />
@@ -223,16 +223,18 @@
 
     // 表单数据
     const form = reactive<ApplicationCreateData>({
-        type: ApplicationType.LEAVE,
-        leaveType: LeaveType.ANNUAL,
-        compensation: undefined,
-        fieldworkLocation: "",
-        makeupDate: "",
-        makeupPeriod: undefined,
+        appType: ApplicationType.LEAVE,
         startTime: "",
         endTime: "",
         reason: "",
-        attachmentUrl: ""
+        attachmentUrl: "",
+        details: {
+            leaveType: LeaveType.ANNUAL,
+            compensation: undefined,
+            fieldworkLocation: "",
+            makeupDate: "",
+            makeupPeriod: undefined
+        }
     });
 
     // 表单校验规则
@@ -372,20 +374,22 @@
 
         submitting.value = true;
 
-        await formRef.value
-            .validate(async (valid: boolean) => {
-                if (!valid) return;
+        await formRef.value.validate((valid: boolean) => {
+            if (!valid) return;
 
-                await applicationApi.submitApplication(form);
-            })
-            .then(() => {
-                ElMessage.success(t(LOCAL("submit-success", "script")));
+            applicationApi
+                .submitApplication(form)
+                .then(async () => {
+                    ElMessage.success(t(LOCAL("submit-success", "script")));
 
-                formRef.value?.resetFields();
-                form.attachmentUrl = "";
-                fileList.splice(0, fileList.length);
-            })
-            .catch((err: Error) => ElMessage.error(err.message || t(LOCAL("submit-failed", "script"))));
+                    formRef.value?.resetFields();
+                    form.attachmentUrl = "";
+                    fileList.splice(0, fileList.length);
+
+                    await fetchApplications();
+                })
+                .catch((err: Error) => ElMessage.error(err.message || t(LOCAL("submit-failed", "script"))));
+        });
 
         submitting.value = false;
     };
