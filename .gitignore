@@ -52,6 +52,12 @@ Thumbs.db
 # 编辑器
 .idea/
 **/.idea/
+*/.idea/
+/.idea/
+.idea
+*/.idea
+**/.idea
+*.db
 .vscode/
 *.swp
 *.swo

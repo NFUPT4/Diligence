@@ -16,7 +16,7 @@
  * @copyrigh-t CC BY-NC-SA 2026. All rights reserved.
  * */
 
-import { type Nullable, RoleType, StatusType } from "@/types/common";
+import { type Nullable, RoleType, RuleType, StatusType } from "@/types/common";
 import ApplicationService from "@/mock/services/application.service";
 import { extractUserFromRequest, generateToken } from "@/utils/jwt";
 import { MockServerBase, route as mockRoute } from "@/mock/common";
@@ -62,12 +62,17 @@ import type {
     AccountInfo
 } from "@/types/api";
 import {
+    AppDataSource,
     applicationRepo,
+    attendanceGroupRepo,
+    attendanceRuleRepo,
     clockRecordRepo,
     departmentRepo,
     employeeRepo,
     locationRepo,
-    noticeRepo
+    noticeRepo,
+    ruleSlotsRepo,
+    ruleTotalRepo
 } from "@/mock/dataSource";
 
 type RouteReturn<T, Es extends HttpResponse<null>[] = never> =
@@ -408,7 +413,7 @@ class MockServer extends MockServerBase {
      * @desc 先检查token，然后修改申请状态。
      */
     // @ts-ignore
-// ==================== 申请相关 ====================
+    // ==================== 申请相关 ====================
 
     @route("/application/:appId/approve", "PUT")
     async approveApplication(
@@ -460,7 +465,7 @@ class MockServer extends MockServerBase {
 
         // ========== 执行审批 ==========
         const { approved, reason } = request.body.data || {};
-        if (typeof approved !== 'boolean') {
+        if (typeof approved !== "boolean") {
             return { code: 400, msg: "缺少审批结果", data: null };
         }
 
@@ -687,6 +692,308 @@ class MockServer extends MockServerBase {
         const location = await locationRepo.findOne({ where: { locId: locationId } });
 
         return location || { code: 404, msg: "位置信息不存在", data: null };
+    }
+
+    @route("/admin/locations", "GET")
+    async getLocations(request: any): Promise<RouteReturn<PaginatedResult<any>, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+
+        if (!employeeId) return { code: 401, msg: "请先登录" };
+
+        const page = Number(request.query.page) || 1;
+        const size = Number(request.query.size) || 10;
+        const [list, total] = await locationRepo.findAndCount({
+            skip: (page - 1) * size,
+            take: size,
+            order: { locId: "ASC" }
+        });
+
+        return { list, total, page, pageSize: size, totalPages: Math.ceil(total / size) };
+    }
+
+    @route("/admin/locations", "POST")
+    async createLocation(request: any): Promise<RouteReturn<any, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+
+        if (!employeeId) return { code: 401, msg: "请先登录" };
+
+        const data = request.body.data;
+        const newLoc = locationRepo.create(data);
+
+        await locationRepo.save(newLoc);
+
+        return newLoc;
+    }
+
+    @route("/admin/locations/:locId", "PUT")
+    async updateLocation(request: any): Promise<RouteReturn<void, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+
+        if (!employeeId) return { code: 401, msg: "请先登录" };
+
+        const locId = parseInt(request.params.locId);
+        const data = request.body.data;
+
+        await locationRepo.update(locId, data);
+
+        return null;
+    }
+
+    @route("/admin/locations/:locId", "DELETE")
+    async deleteLocation(request: any): Promise<RouteReturn<void, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+
+        if (!employeeId) return { code: 401, msg: "请先登录" };
+
+        const locId = parseInt(request.params.locId);
+
+        await locationRepo.delete(locId);
+
+        return null;
+    }
+
+    @route("/admin/groups", "GET")
+    async getGroups(request: any): Promise<RouteReturn<PaginatedResult<any>, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+
+        if (!employeeId) return { code: 401, msg: "请先登录" };
+
+        const page = Number(request.query.page) || 1;
+        const size = Number(request.query.size) || 10;
+        const [list, total] = await attendanceGroupRepo.findAndCount({
+            relations: ["rule", "department", "locations"],
+            skip: (page - 1) * size,
+            take: size
+        });
+
+        return { list, total, page, pageSize: size, totalPages: Math.ceil(total / size) };
+    }
+
+    @route("/admin/groups", "POST")
+    async createGroup(request: any): Promise<RouteReturn<any, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+
+        if (!employeeId) return { code: 401, msg: "请先登录" };
+
+        const { groupName, ruleId, deptId, locationIds } = request.body.data;
+        const group = attendanceGroupRepo.create({
+            groupName,
+            rule: { ruleId },
+            department: { deptId },
+            locations: locationIds.map((id: number) => ({ locId: id }))
+        });
+
+        await attendanceGroupRepo.save(group);
+
+        return group;
+    }
+
+    @route("/admin/groups/:groupId", "PUT")
+    async updateGroup(request: any): Promise<RouteReturn<void, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+
+        if (!employeeId) return { code: 401, msg: "请先登录" };
+
+        const groupId = parseInt(request.params.groupId);
+        const { groupName, ruleId, deptId, locationIds, status } = request.body.data;
+        const group = await attendanceGroupRepo.findOne({ where: { groupId }, relations: ["locations"] });
+
+        if (!group) return { code: 404, msg: "考勤组不存在" };
+
+        group.groupName = groupName ?? group.groupName;
+        if (ruleId) group.rule = { ruleId } as any;
+        if (deptId) group.department = { deptId } as any;
+        if (status !== undefined) group.status = status;
+        if (locationIds) group.locations = locationIds.map((id: number) => ({ locId: id }));
+
+        await attendanceGroupRepo.save(group);
+
+        return null;
+    }
+
+    @route("/admin/groups/:groupId", "DELETE")
+    async deleteGroup(request: any): Promise<RouteReturn<void, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+
+        if (!employeeId) return { code: 401, msg: "请先登录" };
+
+        const groupId = parseInt(request.params.groupId);
+
+        // 1. 检查是否有员工关联此考勤组
+        const employees = await employeeRepo.find({
+            where: { attendanceGroup: { groupId } }
+        });
+
+        if (employees.length > 0) {
+            return {
+                code: 400,
+                msg: `该考勤组下还有 ${employees.length} 名员工，请先将员工移到其他考勤组`,
+                data: null
+            };
+        }
+
+        // 2. 删除中间表 group_loc 中的关联记录（多对多地点关系）
+        await AppDataSource.createQueryBuilder()
+            .delete()
+            .from("group_loc")
+            .where("group_id = :groupId", { groupId })
+            .execute();
+
+        // 3. 删除考勤组
+        await attendanceGroupRepo.delete(groupId);
+
+        return null;
+    }
+
+    @route("/admin/rules", "GET")
+    async getRules(request: any): Promise<RouteReturn<PaginatedResult<any>, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+
+        if (!employeeId) return { code: 401, msg: "请先登录" };
+
+        const page = Number(request.query.page) || 1;
+        const size = Number(request.query.size) || 10;
+        const [list, total] = await attendanceRuleRepo.findAndCount({
+            skip: (page - 1) * size,
+            take: size
+        });
+
+        // 每条规则需要额外加载其时段/总时长配置
+        for (const rule of list) {
+            if (rule.ruleType === RuleType.MULTI_SLOT) {
+                (rule as any).slots = await ruleSlotsRepo.find({ where: { ruleId: rule.ruleId } });
+            } else {
+                (rule as any).totalRule = await ruleTotalRepo.findOne({ where: { ruleId: rule.ruleId } });
+            }
+        }
+
+        return { list, total, page, pageSize: size, totalPages: Math.ceil(total / size) };
+    }
+
+    @route("/admin/rules/:ruleId", "GET")
+    async getRuleDetail(request: any): Promise<RouteReturn<any, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+
+        if (!employeeId) return { code: 401, msg: "请先登录" };
+
+        const ruleId = parseInt(request.params.ruleId);
+        const rule = await attendanceRuleRepo.findOne({ where: { ruleId } });
+
+        if (!rule) return { code: 404, msg: "规则不存在" };
+
+        if (rule.ruleType === RuleType.MULTI_SLOT) {
+            (rule as any).slots = await ruleSlotsRepo.find({ where: { ruleId } });
+        } else {
+            (rule as any).totalRule = await ruleTotalRepo.findOne({ where: { ruleId } });
+        }
+
+        return rule;
+    }
+
+    @route("/admin/rules", "POST")
+    async createRule(request: any): Promise<RouteReturn<any, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+
+        if (!employeeId) return { code: 401, msg: "请先登录" };
+
+        const data = request.body.data;
+        const { ruleName, ruleType, lateMinutes, earlyMinutes, slots, totalMinutes, coreHours } = data;
+        const rule = attendanceRuleRepo.create({
+            ruleName,
+            ruleType,
+            lateMinutes,
+            earlyMinutes
+        });
+
+        await attendanceRuleRepo.save(rule);
+
+        if (ruleType === RuleType.MULTI_SLOT && slots) {
+            for (const slot of slots) {
+                const slotEntity = ruleSlotsRepo.create({
+                    ruleId: rule.ruleId,
+                    locationId: slot.locationId,
+                    slotName: slot.slotName,
+                    startTime: slot.startTime,
+                    endTime: slot.endTime,
+                    state: StatusType.ENABLED
+                });
+
+                await ruleSlotsRepo.save(slotEntity);
+            }
+        } else if (ruleType === RuleType.TOTAL_HOURS) {
+            const totalEntity = ruleTotalRepo.create({
+                ruleId: rule.ruleId,
+                times: totalMinutes,
+                coreHours: coreHours,
+                state: StatusType.ENABLED
+            });
+
+            await ruleTotalRepo.save(totalEntity);
+        }
+
+        return rule;
+    }
+
+    @route("/admin/rules/:ruleId", "PUT")
+    async updateRule(request: any): Promise<RouteReturn<void, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+
+        if (!employeeId) return { code: 401, msg: "请先登录" };
+
+        const ruleId = parseInt(request.params.ruleId);
+        const data = request.body.data;
+        const rule = await attendanceRuleRepo.findOne({ where: { ruleId } });
+
+        if (!rule) return { code: 404, msg: "规则不存在" };
+
+        rule.ruleName = data.ruleName ?? rule.ruleName;
+        rule.lateMinutes = data.lateMinutes ?? rule.lateMinutes;
+        rule.earlyMinutes = data.earlyMinutes ?? rule.earlyMinutes;
+        await attendanceRuleRepo.save(rule);
+        // 更新关联的时段或总时长（先删除后重建）
+        if (rule.ruleType === RuleType.MULTI_SLOT && data.slots) {
+            await ruleSlotsRepo.delete({ ruleId });
+            for (const slot of data.slots) {
+                const slotEntity = ruleSlotsRepo.create({
+                    ruleId,
+                    locationId: slot.locationId,
+                    slotName: slot.slotName,
+                    startTime: slot.startTime,
+                    endTime: slot.endTime,
+                    state: StatusType.ENABLED
+                });
+                await ruleSlotsRepo.save(slotEntity);
+            }
+        } else if (rule.ruleType === RuleType.TOTAL_HOURS) {
+            await ruleTotalRepo.delete({ ruleId });
+            const totalEntity = ruleTotalRepo.create({
+                ruleId,
+                times: data.totalMinutes,
+                coreHours: data.coreHours,
+                state: StatusType.ENABLED
+            });
+
+            await ruleTotalRepo.save(totalEntity);
+        }
+
+        return null;
+    }
+
+    @route("/admin/rules/:ruleId", "DELETE")
+    async deleteRule(request: any): Promise<RouteReturn<void, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+
+        if (!employeeId) return { code: 401, msg: "请先登录" };
+
+        const ruleId = parseInt(request.params.ruleId);
+
+        // 先删除关联的时段/总时长
+        await ruleSlotsRepo.delete({ ruleId });
+
+        await ruleTotalRepo.delete({ ruleId });
+        await attendanceRuleRepo.delete(ruleId);
+
+        return null;
     }
 
     /**

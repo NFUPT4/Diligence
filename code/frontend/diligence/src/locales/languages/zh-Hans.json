@@ -41,7 +41,10 @@
             "fri": "五",
             "sat": "六",
             "sun": "日"
-        }
+        },
+        "enabled": "启用",
+        "save": "保存",
+        "disabled": "禁用"
     },
     "auth": {
         "template": {
@@ -316,14 +319,36 @@
             "add-group": "新增考勤组",
             "add-rule": "新增规则",
             "location-keys": {
-                "name": "地点名称",
+                "locName": "地点名称",
                 "address": "详细地址",
                 "longitude": "经度",
                 "latitude": "纬度",
                 "radius": "允许半径",
                 "state": "状态",
                 "operation": "操作"
-            }
+            },
+            "group-keys": {
+                "groupName": "考勤组名称",
+                "ruleName": "规则名称",
+                "deptName": "部门名称",
+                "status": "状态",
+                "ruleId": "规则ID",
+                "deptId": "部门ID",
+                "locations": "打卡地点"
+            },
+            "rule-keys": {
+                "ruleName": "规则名称",
+                "ruleType": "规则类型",
+                "lateMinutes": "迟到临界值",
+                "earlyMinutes": "早退临界值",
+                "totalMinutes": "总时长",
+                "coreHours": "核心时段"
+            },
+            "multi-slot": "多时段制",
+            "total-hours": "总时长制",
+            "slot-list": "时段列表",
+            "edit-rule": "编辑考勤规则",
+            "edit-location": "编辑地点"
         }
     }
 }
