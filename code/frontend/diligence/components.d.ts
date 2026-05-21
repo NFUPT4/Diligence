@@ -19,6 +19,7 @@ declare module 'vue' {
     DgPanel: typeof import('./src/components/DgPanel.vue')['default']
     DgSearch: typeof import('./src/components/DgSearch.vue')['default']
     DgSelect: typeof import('./src/components/DgSelect.vue')['default']
+    DgStyleChanger: typeof import('./src/components/DgStyleChanger.vue')['default']
     ElAutocomplete: typeof import('element-plus/es')['ElAutocomplete']
     ElBreadcrumb: typeof import('element-plus/es')['ElBreadcrumb']
     ElBreadcrumbItem: typeof import('element-plus/es')['ElBreadcrumbItem']

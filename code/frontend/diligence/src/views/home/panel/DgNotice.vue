@@ -10,7 +10,7 @@
 <template>
     <dg-panel class="dg-home-notice dhn">
         <template #title>
-            <h3><i class="fas fa-bullhorn"></i> {{ $t(LOCAL("title")) }}</h3>
+            <h3 class="dhn-title"><i class="fas fa-bullhorn"></i> {{ $t(LOCAL("title")) }}</h3>
         </template>
 
         <template #default>

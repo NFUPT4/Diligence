@@ -9,19 +9,24 @@
 
 <template>
     <div class="dg-home-shortcut dhs">
-
         <!-- 图标 -->
-        <div v-if="$slots.icon" class="dhs-icon">
+        <div
+            v-if="$slots.icon"
+            class="dhs-icon">
             <slot name="icon" />
         </div>
 
         <!-- 标题 -->
-        <h4 v-if="$slots.title" class="dhs-title">
+        <h4
+            v-if="$slots.title"
+            class="dhs-title">
             <slot name="title" />
         </h4>
 
         <!-- 内容 -->
-        <small v-if="$slots.desc" class="dhs-desc">
+        <small
+            v-if="$slots.desc"
+            class="dhs-desc">
             <slot name="desc" />
         </small>
 
@@ -69,6 +74,7 @@
             color: var(--primary-color)
 
         &-title
+            color: var(--text-dark)
             font-size: 0.9rem
             font-weight: 600
             margin-bottom: 6px
