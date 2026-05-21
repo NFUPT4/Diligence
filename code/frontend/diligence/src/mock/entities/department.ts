@@ -32,12 +32,15 @@ export class Department {
     @PrimaryGeneratedColumn({ name: "dept_id" })
     deptId: number;
 
-    @Column({ type: "varchar", name: "dept_name", length: 64, unique: true })
+    @Column({ type: "varchar", name: "dept_name", length: 64 })
     deptName: string;
 
     @ManyToOne(() => Department, { lazy: true })
     @JoinColumn({ name: "parent_id" })
     parent: Department | null;
+
+    @Column({ type: "int", name: "parent_id", nullable: true }) // ← 显式添加外键列
+    parentId: number | null;
 
     @Column({ type: "int", name: "dept_leader_id", nullable: true })
     deptLeaderId: number | null;

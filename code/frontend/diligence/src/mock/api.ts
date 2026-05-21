@@ -16,50 +16,49 @@
  * @copyrigh-t CC BY-NC-SA 2026. All rights reserved.
  * */
 
-import { type Nullable, RoleType, RuleType, StatusType } from "@/types/common";
+import { ApplicationStatus, type Nullable, RoleType, RuleType, StatusType } from "@/types/common";
 import ApplicationService from "@/mock/services/application.service";
 import { extractUserFromRequest, generateToken } from "@/utils/jwt";
 import { MockServerBase, route as mockRoute } from "@/mock/common";
 import AttendanceService from "@/mock/services/attendance.service";
 import { hashPassword, verifyPassword } from "@/utils/password";
 import EmployeeService from "@/mock/services/employee.service";
-import { ApplicationStatus } from "@/types/common";
 import { Between } from "typeorm";
 import type {
-    MonthlyAttendanceDetailResponse,
-    UsernameOrPasswordErrorResponse,
-    MonthlyAttendanceDetailRequest,
-    TodayAttendanceStatusResponse,
-    PendingApprovalListResponse,
-    ApplicationCreateResponse,
-    LocationNotExistsResponse,
-    ApplicationCreateRequest,
-    GetApplicationsResponse,
-    GetMonthlyTrendResponse,
-    AttendanceRateResponse,
-    FetchUserInfoResponse,
-    UserNotExistsResponse,
-    LocationInfoResponse,
-    UnauthorizedResponse,
-    AccountCreateRequest,
-    AccountUpdateRequest,
-    ResetPasswordRequest,
-    ToggleStatusRequest,
-    LocationInfoRequest,
-    AccountListResponse,
-    ParamsErrorResponse,
     AccountBanResponse,
+    AccountCreateRequest,
+    AccountInfo,
     AccountListRequest,
-    NoticesResponse,
-    NoticesReqeust,
-    UploadResponse,
-    LoginResponse,
-    UploadRequest,
+    AccountListResponse,
+    AccountUpdateRequest,
+    ApplicationCreateRequest,
+    ApplicationCreateResponse,
+    AttendanceRateResponse,
     ClockRequest,
     EmptyRequest,
+    FetchUserInfoResponse,
+    GetApplicationsResponse,
+    GetMonthlyTrendResponse,
     HttpResponse,
+    LocationInfoRequest,
+    LocationInfoResponse,
+    LocationNotExistsResponse,
     LoginRequest,
-    AccountInfo
+    LoginResponse,
+    MonthlyAttendanceDetailRequest,
+    MonthlyAttendanceDetailResponse,
+    NoticesReqeust,
+    NoticesResponse,
+    ParamsErrorResponse,
+    PendingApprovalListResponse,
+    ResetPasswordRequest,
+    TodayAttendanceStatusResponse,
+    ToggleStatusRequest,
+    UnauthorizedResponse,
+    UploadRequest,
+    UploadResponse,
+    UsernameOrPasswordErrorResponse,
+    UserNotExistsResponse
 } from "@/types/api";
 import {
     AppDataSource,
@@ -71,6 +70,7 @@ import {
     employeeRepo,
     locationRepo,
     noticeRepo,
+    positionRepo,
     ruleSlotsRepo,
     ruleTotalRepo
 } from "@/mock/dataSource";
@@ -1034,6 +1034,189 @@ class MockServer extends MockServerBase {
             pageSize: size,
             totalPages: Math.ceil(total / size)
         };
+    }
+
+    // ==================== 组织架构 API ====================
+
+    @route("/admin/departments/tree", "GET")
+    async getDepartmentTree(request: EmptyRequest): Promise<RouteReturn<any[], [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+
+        if (!employeeId) return { code: 401, msg: "请先登录" };
+
+        const depts = await departmentRepo.find({
+            select: ["deptId", "deptName", "deptLeaderId", "status", "parentId"]
+        });
+
+        if (!depts || depts.length === 0) return [];
+
+        const map = new Map();
+        const roots: any[] = [];
+
+        // 构建节点对象，使用实际的列名（带 'dept_' 前缀）
+        depts.forEach(dept => {
+            const node = {
+                deptId: dept.deptId,
+                deptName: dept.deptName,
+                deptLeaderId: dept.deptLeaderId,
+                status: dept.status,
+                parentId: dept.parentId,
+                children: []
+            };
+
+            map.set(node.deptId, node);
+        });
+
+        // 构建树结构
+        depts.forEach(dept => {
+
+            const node = map.get(dept.deptId);
+            const parentId = dept.parentId;
+
+            if (parentId === null || parentId === undefined || parentId === 0)
+                roots.push(node);
+
+            else {
+                const parent = map.get(parentId);
+
+                if (parent)
+                    parent.children.push(node);
+
+                else
+                    roots.push(node);
+            }
+        });
+
+        return roots;
+    }
+
+    @route("/admin/departments", "POST")
+    async createDepartment(request: any): Promise<RouteReturn<any, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+
+        if (!employeeId) return { code: 401, msg: "请先登录" };
+
+        const { name, parentId, leaderId, status } = request.body.data;
+        const parent = parentId ? await departmentRepo.findOne({ where: { deptId: parentId } }) : null;
+
+        const newDept = departmentRepo.create({
+            deptName: name,
+            parent,
+            parentId: parentId || null,
+            deptLeaderId: leaderId || null,
+            status: status ?? 1
+        });
+
+        await departmentRepo.save(newDept);
+
+        return newDept;
+    }
+
+    @route("/admin/departments/:deptId", "PUT")
+    async updateDepartment(request: any): Promise<RouteReturn<void, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+
+        if (!employeeId) return { code: 401, msg: "请先登录" };
+
+        const deptId = parseInt(request.params.deptId);
+        const { name, leaderId, status } = request.body.data;
+
+        await departmentRepo.update(deptId, {
+            deptName: name,
+            deptLeaderId: leaderId,
+            status
+        });
+
+        return null;
+    }
+
+    @route("/admin/departments/:deptId", "DELETE")
+    async deleteDepartment(request: any): Promise<RouteReturn<void, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+
+        if (!employeeId) return { code: 401, msg: "请先登录" };
+
+        const deptId = parseInt(request.params.deptId);
+        // 检查是否有子部门
+        const children = await departmentRepo.count({ where: { parent: { deptId } } });
+
+        if (children > 0) return { code: 400, msg: "请先删除子部门", data: null };
+
+        // 检查是否有员工
+        const employees = await employeeRepo.count({ where: { deptId } });
+
+        if (employees > 0) return { code: 400, msg: "请先转移或删除该部门下的员工", data: null };
+
+        await departmentRepo.delete(deptId);
+
+        return null;
+    }
+
+    @route("/admin/positions", "GET")
+    async getPositions(request: any): Promise<RouteReturn<any[], [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+
+        if (!employeeId) return { code: 401, msg: "请先登录" };
+
+        const deptId = request.query.deptId ? parseInt(request.query.deptId) : undefined;
+        const query = positionRepo.createQueryBuilder('pos');
+
+        if (deptId) query.where('pos.deptId = :deptId', { deptId });
+
+        return await query.getMany();
+    }
+
+    @route("/admin/positions", "POST")
+    async createPosition(request: any): Promise<RouteReturn<any, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+
+        if (!employeeId) return { code: 401, msg: "请先登录" };
+
+        const { name, deptId, status } = request.body.data;
+        const pos = positionRepo.create({ name, deptId, status: status ?? 1 });
+
+        await positionRepo.save(pos);
+
+        return pos;
+    }
+
+    @route("/admin/positions/:positionId", "PUT")
+    async updatePosition(request: any): Promise<RouteReturn<void, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+
+        if (!employeeId) return { code: 401, msg: "请先登录" };
+
+        const positionId = parseInt(request.params.positionId);
+        const { name, deptId, status } = request.body.data;
+
+        await positionRepo.update(positionId, { name, deptId, status });
+
+        return null;
+    }
+
+    @route("/admin/positions/:positionId", "DELETE")
+    async deletePosition(request: any): Promise<RouteReturn<void, [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+
+        if (!employeeId) return { code: 401, msg: "请先登录" };
+
+        const positionId = parseInt(request.params.positionId);
+
+        await positionRepo.delete(positionId);
+
+        return null;
+    }
+
+// 获取员工列表（用于选择部门负责人）
+    @route("/admin/employees/simple", "GET")
+    async getSimpleEmployees(request: EmptyRequest): Promise<RouteReturn<{ id: number; name: string; deptId: number }[], [UnauthorizedResponse]>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+
+        if (!employeeId) return { code: 401, msg: "请先登录" };
+
+        const employees = await employeeRepo.find({ select: ["employeeId", "name", "deptId"] });
+
+        return employees.map(e => ({ id: e.employeeId, name: e.name, deptId: e.deptId }));
     }
 
     /* ==================== 辅助方法 ==================== */

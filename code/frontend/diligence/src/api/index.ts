@@ -190,6 +190,19 @@ export namespace departmentApi {
     export async function getDepartmentList(): Promise<{ deptId: number; deptName: string }[]> {
         return await http.get<{ deptId: number; deptName: string }[]>("/admin/departments");
     }
+
+    export async function getTree() {
+        return await http.get<any[]>("/admin/departments/tree");
+    }
+    export async function create(data: { name: string; parentId?: number; leaderId?: number; status?: number }) {
+        return await http.post("/admin/departments", { data });
+    }
+    export async function update(deptId: number, data: { name?: string; leaderId?: number; status?: number }) {
+        return await http.put(`/admin/departments/${deptId}`, { data });
+    }
+    export async function delete_(deptId: number) {
+        return await http.del(`/admin/departments/${deptId}`);
+    }
 }
 
 
@@ -236,4 +249,26 @@ export namespace ruleApi {
     export async function create(data: any) { return await http.post("/admin/rules", { data }); }
     export async function update(id: number, data: any) { return await http.put(`/admin/rules/${id}`, { data }); }
     export async function delete_(id: number) { return await http.del(`/admin/rules/${id}`); }
+}
+
+export namespace positionApi {
+    export async function getList(deptId?: number) {
+        const params = deptId ? { deptId } : {};
+        return await http.get<any[]>("/admin/positions", { params });
+    }
+    export async function create(data: { name: string; deptId: number; status?: number }) {
+        return await http.post("/admin/positions", { data });
+    }
+    export async function update(positionId: number, data: { name?: string; deptId?: number; status?: number }) {
+        return await http.put(`/admin/positions/${positionId}`, { data });
+    }
+    export async function delete_(positionId: number) {
+        return await http.del(`/admin/positions/${positionId}`);
+    }
+}
+
+export namespace employeeApi {
+    export async function getSimpleList() {
+        return await http.get<{ id: number; name: string; deptId: number }[]>("/admin/employees/simple");
+    }
 }
