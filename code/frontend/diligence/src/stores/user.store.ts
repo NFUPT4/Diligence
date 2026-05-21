@@ -37,7 +37,7 @@ export const useUserStore = defineStore("user", () => {
 
             return null;
         },
-        set: (value: UserInfo) => innerUserInfo. value= value
+        set: (value: UserInfo) => innerUserInfo.value= value
     }) as WritableComputedRef<UserInfo, UserInfo>;
 
     /* methods */

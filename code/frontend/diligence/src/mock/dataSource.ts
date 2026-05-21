@@ -15,20 +15,61 @@
  * @desc
  * @copyright CC BY-NC-SA 2026. All rights reserved.
  * */
-// data-source.ts
-import 'reflect-metadata';
+import "reflect-metadata";
 
-import { DataSource } from 'typeorm';
-import { Employee } from './entities/employee';
-import { Application } from './entities/application';
-import { ClockRecord } from './entities/clockRecord';
-import { Location } from './entities/location';
+import { Employee } from "@/mock/entities";
+import { DataSource } from "typeorm";
+import {
+    AttendanceGroup,
+    AttendanceRule,
+    Application,
+    ClockRecord,
+    WorkSession,
+    Department,
+    RuleTotal,
+    Location,
+    RuleSlot,
+    Notice
+} from "@/mock/entities";
 
 
 export const AppDataSource = new DataSource({
-    type: 'sqlite',               // 或 'mysql', 'postgres'
-    database: 'diligence.db',    // SQLite 文件路径
-    synchronize: true,            // 开发环境自动建表，生产环境请设为 false
-    logging: true,
-    entities: [Employee, Application, ClockRecord, Location],
+    type: "sqlite",
+    database: "diligence.db",
+    synchronize: true,
+    logging: false,
+    dropSchema: true,
+    entities: [
+        Application,
+        AttendanceGroup,
+        AttendanceRule,
+        ClockRecord,
+        Department,
+        Employee,
+        Location,
+        Notice,
+        RuleSlot,
+        RuleTotal,
+        WorkSession
+    ]
 });
+
+await AppDataSource.initialize();
+
+export const applicationRepo = AppDataSource.getRepository(Application);
+export const attendanceGroupRepo = AppDataSource.getRepository(AttendanceGroup);
+export const attendanceRuleRepo = AppDataSource.getRepository(AttendanceRule);
+export const clockRecordRepo = AppDataSource.getRepository(ClockRecord);
+export const departmentRepo = AppDataSource.getRepository(Department);
+export const employeeRepo = AppDataSource.getRepository(Employee);
+export const locationRepo = AppDataSource.getRepository(Location);
+export const noticeRepo = AppDataSource.getRepository(Notice);
+export const ruleSlotsRepo = AppDataSource.getRepository(RuleSlot);
+export const ruleTotalRepo = AppDataSource.getRepository(RuleTotal);
+export const workSessionRepo = AppDataSource.getRepository(WorkSession);
+
+
+import { seedDatabase } from "@/mock/seed";
+
+
+await seedDatabase();

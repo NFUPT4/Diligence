@@ -23,7 +23,7 @@
 
         <div class="dac-records">
             <div
-                v-if="applications.length === 0"
+                v-if="applications && applications.length === 0"
                 class="dac-records-empty">
                 {{ $t(LOCAL("no-records")) }}
             </div>
@@ -68,7 +68,7 @@
         </div>
 
         <div
-            v-if="applications.length > 0"
+            v-if="applications && applications.length > 0"
             class="dac-view-all">
             <el-button
                 type="text"
@@ -114,11 +114,8 @@
             ElMessage.success(t(LOCAL("cancel-success", "script")));
 
             await fetchApplications();
-
         } catch (error: any) {
-            if (error !== "cancel")
-                ElMessage.error(error.message || t(LOCAL("cancel-failed", "script")));
-
+            if (error !== "cancel") ElMessage.error(error.message || t(LOCAL("cancel-failed", "script")));
         }
     };
 
@@ -204,9 +201,98 @@
             max-height: 500px
             overflow-y: auto
             padding-right: 4px
+            display: flex
+            flex-direction: column
+            gap: 12px   // 卡片间距
 
             &-empty
                 text-align: center
                 color: #5b6e8c
                 padding: 40px 0
+
+        // 单个记录卡片
+        &-record-item
+            background: #ffffff
+            border-radius: 20px
+            padding: 14px 16px
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03)
+            transition: all 0.2s ease
+            border: 1px solid #edf2f0
+            display: flex
+            justify-content: space-between
+            align-items: center
+
+            &:hover
+                transform: translateY(-2px)
+                box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06)
+                border-color: #d4e2dc
+
+        // 左侧信息区
+        &-record-info
+            flex: 1
+            display: flex
+            flex-direction: column
+            gap: 6px
+
+        // 申请标题行
+        &-record-title
+            margin: 0
+            font-weight: 600
+            font-size: 1rem
+            color: #1f2a3e
+            display: flex
+            align-items: center
+            gap: 8px
+            flex-wrap: wrap
+
+            span
+                font-weight: 400
+                font-size: 0.8rem
+                color: #52796f
+                background: #f0f6f2
+                padding: 2px 10px
+                border-radius: 30px
+
+        // 时间范围
+        &-record-time
+            font-size: 0.75rem
+            color: #4b6a5c
+            font-family: monospace
+            letter-spacing: 0.3px
+
+        // 提交时间
+        &-record-create
+            font-size: 0.7rem
+            color: #8ba18e
+
+        // 右侧操作区（标签 + 取消按钮）
+        &-record-actions
+            display: flex
+            flex-direction: column
+            align-items: flex-end
+            gap: 8px
+            margin-left: 12px
+
+            .el-tag
+                border-radius: 40px
+                font-size: 0.7rem
+                padding: 0 8px
+                height: 24px
+                line-height: 24px
+
+            .el-button.is-link
+                font-size: 0.7rem
+                padding: 0
+
+        // “查看全部” 底部栏
+        &-view-all
+            margin-top: 16px
+            text-align: center
+
+            .el-button
+                color: #2d6a4f
+                font-weight: 500
+                font-size: 0.85rem
+                &:hover
+                    text-decoration: underline
 </style>

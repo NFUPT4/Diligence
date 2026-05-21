@@ -19,7 +19,6 @@
         "emitDeclarationOnly": true,
         "experimentalDecorators": true,
         "useDefineForClassFields": true,
-        "emitDecoratorMetadata": false,
         "outDir": "./dist",
         "target": "esnext",
         "moduleResolution": "node",
