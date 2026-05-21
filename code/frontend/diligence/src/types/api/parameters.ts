@@ -48,4 +48,8 @@ export interface LocationInfoQuery {
     locationId: number;
 }
 
+export interface LocationListQuery extends PaginatedParams {
+
+}
+
 export type NoticesQuery = PaginatedParams;

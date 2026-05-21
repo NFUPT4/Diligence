@@ -37,7 +37,7 @@
                         { name: $t('common.link.home'), icon: 'fas fa-chart-line', path: '/' },
                         { name: $t('common.link.my-attendance'), icon: 'fas fa-user-check', path: '/my-attendance' },
                         { name: $t('common.link.data-view'), icon: 'fa-solid fa-chart-simple', path: '/data-view' },
-                        { name: $t('common.link.system-management'), icon: 'fas fa-gear', path: '/system-management' }
+                        { name: $t('common.link.system-management'), icon: 'fas fa-gear', path: '/rule-config' }
                     ]"
                     :key="item.name"
                     :to="item.path"
