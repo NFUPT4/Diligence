@@ -12,20 +12,23 @@
  * @author edocsitahw
  * @version 1.1
  * @date 2026/05/18 11:19
- * @desc
+ * @desc 位置实体类
  * @copyright CC BY-NC-SA 2026. All rights reserved.
  * */
+// @ts-nocheck
 import { Entity, Column, PrimaryGeneratedColumn } from 'typeorm';
+
 
 @Entity('location')
 export class Location {
+
     @PrimaryGeneratedColumn()
     locId: number;
 
-    @Column({ length: 128 })
+    @Column({ type: 'varchar', length: 128 })
     locName: string;
 
-    @Column({ length: 255 })
+    @Column({ type: 'varchar', length: 255 })
     address: string;
 
     @Column({ type: 'decimal', precision: 10, scale: 7 })
@@ -34,9 +37,10 @@ export class Location {
     @Column({ type: 'decimal', precision: 10, scale: 7 })
     latitude: number;
 
-    @Column({ default: 100 })
+    @Column({ type: 'int', default: 100 })
     radius: number;
 
     @Column({ type: 'tinyint', default: 1 })
     status: number;
+
 }

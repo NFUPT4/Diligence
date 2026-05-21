@@ -173,11 +173,11 @@
     import { ref, computed, watch, onMounted, onUnmounted } from "vue";
     import useLocationStore from "@/stores/location.store";
     import useClockStore from "@/stores/clock.store";
+    import { ClockStateType } from "@/types/common";
     import DgPanel from "@/components/DgPanel.vue";
+    import type { Nullable } from "@/types/common";
     import { useAsyncState } from "@vueuse/core";
-    import { StatusType } from "@/types/common";
     import { clockApi, otherApi } from "@/api";
-    import { Nullable } from "@/types/common";
     import { ElMessage } from "element-plus";
     import { storeToRefs } from "pinia";
     import { haversine } from "@/utils";
@@ -190,7 +190,8 @@
     let interval: Nullable<number> = null;
 
     const { position, positionError, positionLoading, address, addressLoading } = storeToRefs(useLocationStore());
-    const { recentClock, checkInStat, todayStatusLoading, todayStatus } = storeToRefs(useClockStore());
+    const clockStore = useClockStore();
+    const { recentClock, checkInStat, todayStatusLoading, todayStatus } = storeToRefs(clockStore);
 
     // 打卡应在地点信息
     const {
@@ -198,7 +199,7 @@
         isLoading: locationLoading,
         execute: locationExecute
     } = useAsyncState(
-        async () => (recentClock.value ? otherApi.getLocation(recentClock.value.locationId) : null),
+        async () => (recentClock.value ? otherApi.getLocation({ locationId: recentClock.value.locationId }) : null),
         null,
         { immediate: true }
     );
@@ -266,9 +267,15 @@
                 locationId: recentClock.value?.locationId,
                 time: now.value.toISOString()
             })
-            .then(resp =>
-                resp ? ElMessage.success(t(LOCAL("success", "script"))) : ElMessage.error(t("failed", "script"))
-            )
+            .then(resp => {
+                if (resp) {
+                    ElMessage.success(t(LOCAL("success", "script")));
+
+                    clockStore.reloadTodayStatus();
+                }
+                else
+                    ElMessage.error(t(LOCAL("failed", "script")));
+            })
             .catch(e => ElMessage.error(e.message));
     };
 
@@ -283,18 +290,18 @@
     });
 
     // 获取状态对应的样式键
-    const stateKey = (state: StatusType): "absent" | "special" | "current" | "future" | "normal" | "unknown" => {
+    const stateKey = (state: ClockStateType): "absent" | "special" | "current" | "future" | "normal" | "unknown" => {
         switch (state) {
-            case StatusType.ABSENT:
+            case ClockStateType.ABSENT:
                 return "absent";
-            case StatusType.LATE:
-            case StatusType.VACATION:
+            case ClockStateType.LATE:
+            case ClockStateType.VACATION:
                 return "special";
-            case StatusType.CURRENT:
+            case ClockStateType.CURRENT:
                 return "current";
-            case StatusType.FUTURE:
+            case ClockStateType.FUTURE:
                 return "future";
-            case StatusType.NORMAL:
+            case ClockStateType.NORMAL:
                 return "normal";
             default:
                 return "unknown";
