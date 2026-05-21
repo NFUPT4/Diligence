@@ -49,13 +49,13 @@ export async function seedDatabase() {
     // ==================== 1. 部门 ====================
     const deptTech = await departmentRepo.save({
         deptName: "技术部",
-        parent: null,
-        deptLeaderId: null, // 后续分配员工后再更新
+        parentId: null,
+        deptLeaderId: null,
         status: 1
     });
     const deptHR = await departmentRepo.save({
         deptName: "人事部",
-        parent: null,
+        parentId: deptTech.deptId,
         deptLeaderId: null,
         status: 1
     });
@@ -70,7 +70,7 @@ export async function seedDatabase() {
     // 管理员账号
     const adminEmp = await employeeRepo.save({
         empNo: "ADMIN001",
-        passwordHash: await hashPassword("admin123"),
+        passwordHash: await hashPassword("Admin123"),
         name: "系统管理员",
         gender: 1,
         phone: "13800000000",
@@ -92,6 +92,7 @@ export async function seedDatabase() {
         role: RoleType.LEADER,
         status: StatusType.ENABLED
     });
+
     await departmentRepo.update(deptTech.deptId, { deptLeaderId: techLeader.employeeId });
 
     // 人事部负责人
@@ -106,6 +107,7 @@ export async function seedDatabase() {
         role: RoleType.LEADER,
         status: StatusType.ENABLED
     });
+
     await departmentRepo.update(deptHR.deptId, { deptLeaderId: hrLeader.employeeId });
 
     // 市场部负责人（普通员工，演示有负责人角色）
@@ -120,6 +122,7 @@ export async function seedDatabase() {
         role: RoleType.LEADER,
         status: StatusType.ENABLED
     });
+
     await departmentRepo.update(deptMarket.deptId, { deptLeaderId: marketLeader.employeeId });
 
     // 普通员工（技术部）
@@ -198,6 +201,7 @@ export async function seedDatabase() {
         lateMinutes: 30,
         earlyMinutes: 30
     });
+
     // 多时段的具体时段（上午+下午）
     await ruleSlotsRepo.save([
         {
@@ -225,6 +229,7 @@ export async function seedDatabase() {
         lateMinutes: 0,
         earlyMinutes: 0
     });
+
     await ruleTotalRepo.save({
         ruleId: ruleTotalType.ruleId,
         times: 8 * 60, // 8小时 = 480分钟
@@ -240,6 +245,7 @@ export async function seedDatabase() {
         department: deptTech,
         status: 1
     });
+
     // 关联地点（需要中间表，通过 save 后设置 locations）
     // TypeORM ManyToMany 需要额外保存关联，这里简化：直接更新 group 的 locations 属性
     await attendanceGroupRepo.save({
@@ -254,6 +260,7 @@ export async function seedDatabase() {
         department: deptHR,
         status: 1
     });
+
     await attendanceGroupRepo.save({
         ...groupHR,
         locations: [locHeadquarters]
@@ -266,6 +273,7 @@ export async function seedDatabase() {
         department: deptMarket,
         status: 1
     });
+
     await attendanceGroupRepo.save({
         ...groupMarket,
         locations: [locHeadquarters]
@@ -283,6 +291,7 @@ export async function seedDatabase() {
     // ==================== 6. 通知公告 ====================
     const today = new Date();
     const yesterday = new Date(today);
+
     yesterday.setDate(yesterday.getDate() - 1);
     await noticeRepo.save([
         {
