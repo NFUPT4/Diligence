@@ -82,4 +82,7 @@ export class Application {
     @Column({ type: 'json', nullable: true })
     details: ApplicationDetail;
 
+    @Column({ type: 'text', nullable: true })
+    rejectReason: string | null;
+
 }

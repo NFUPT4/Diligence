@@ -153,7 +153,7 @@ export namespace applicationApi {
         return await http.get<PendingApprovalListResult>("/application/pending-list", { params: query });
     }
 
-    export async function approve(appId: number, data: { approved: boolean; reason?: string }) {
+    export async function approveApplication(appId: number, data: { approved: boolean; reason?: string }) {
         return await http.put(`/application/${appId}/approve`, { data });
     }
 

@@ -47,7 +47,7 @@ const router = createRouter({
             meta: { requiresAuth: true }
         },
         {
-            path: "/application/approve",
+            path: "/application-approve",
             name: "application-approve",
             component: () => import("@/views/application/DgApprovalPage.vue"),
             meta: { requiresAuth: true }
