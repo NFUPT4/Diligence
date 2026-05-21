@@ -6,15 +6,15 @@
  * purposes is prohibited without the organization's permission. If you have any questions or require
  * permission, please contact NFUPT4 https://gitee.com/nfupt4.
  */
-
+import "reflect-metadata";
 import { createPinia, type PiniaPluginContext } from "pinia";
 import { createI18nInstance } from "@/locales/i18n";
 import { createApp } from 'vue';
 
-import App from './App.vue';
-import router from './router/router';
 import useEventStore from "@/stores/event.store";
 import useSizeStore from "@/stores/size.store";
+import router from './router/router';
+import App from './App.vue';
 
 import "element-plus/dist/index.css";
 import "@fortawesome/fontawesome-free/css/all.min.css";

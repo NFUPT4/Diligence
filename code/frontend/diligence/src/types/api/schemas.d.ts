@@ -7,7 +7,16 @@
  * permission, please contact NFUPT4 https://gitee.com/nfupt4.
  */
 
-import { ApplicationStatus, ApplicationType, CompensationType, LeaveType, MakeupPeriod } from "@/types/common";
+import {
+    ApplicationStatus,
+    CompensationType,
+    ApplicationType,
+    ClockStateType,
+    MakeupPeriod,
+    StatusType,
+    LeaveType,
+    RoleType
+} from "@/types/common";
 
 
 /**
@@ -23,18 +32,18 @@ export interface AccountInfo {
     employeeId: number;
     empNo: string;
     name: string;
-    role: number;
+    role: RoleType;
     deptId: number;
     deptName: string;
-    enable: boolean;
+    status: StatusType;
 }
 
 export interface LocationInfo {
-    id: number;
+    locId: number;
     longitude: number;
     latitude: number;
     radius: number;
-    name: string;
+    locName: string;
     address: string;
 }
 
@@ -42,19 +51,50 @@ export type UserInfo = AccountInfo;
 
 // ==================== 报表相关 ====================
 
-/** @interface TodayAttendanceStatusItemBase
+interface AS_DailySlotsItemBase {
+    locationId: number;
+    name: string;
+}
+
+export type AttendanceStatusDailySlotsItemBase = AS_DailySlotsItemBase;
+
+interface AS_DailySlotsItemRaw extends AS_DailySlotsItemBase {
+    state: number;
+    startTime: string;
+    endTime: string;
+}
+
+export type AttendanceStatusDailySlotsItemRaw = AS_DailySlotsItemRaw;
+
+interface AS_DailySlotsItem extends AS_DailySlotsItemBase {
+    state: number;
+    startTime: Date;
+    endTime: Date;
+}
+
+export type AttendanceStatusDailySlotsItem = AS_DailySlotsItem;
+
+interface AS_DailyTotalItem {
+    times: number;
+    coreHours: string;
+    state: number;
+}
+
+export type AttendanceStatusDailyTotalItem = AS_DailyTotalItem;
+
+/** @interface DailyAttendanceStatusItemBase
  *
  * @summary 今日打卡状态列表项接口
  *
  * @property {number} locationId 考勤地点ID
  * @property {string} name 考勤地点名称
  * */
-export interface TodayAttendanceStatusItemBase {
+export interface DailyAttendanceStatusItemBase {
     locationId: number;
     name: string;
 }
 
-/** @interface RawTodayAttendanceStatusItem
+/** @interface RawDailyAttendanceStatusItem
  *
  * @summary 从服务器获取的未经js类型处理的今日打卡状态列表项接口
  *
@@ -64,13 +104,13 @@ export interface TodayAttendanceStatusItemBase {
  * @property {string} startTime 开始时间
  * @property {string} endTime 结束时间
  * */
-export interface RawTodayAttendanceStatusItem extends TodayAttendanceStatusItemBase {
+export interface RawDailyAttendanceStatusItem extends DailyAttendanceStatusItemBase {
     state: number;
     startTime: string;
     endTime: string;
 }
 
-/** @interface TodayAttendanceStatusItem
+/** @interface DailyAttendanceStatusItem
  *
  * @summary 经过js类型处理的今日打卡状态列表项接口
  *
@@ -80,8 +120,8 @@ export interface RawTodayAttendanceStatusItem extends TodayAttendanceStatusItemB
  * @property {Date} startTime 开始时间
  * @property {Date} endTime 结束时间
  * */
-export interface TodayAttendanceStatusItem extends TodayAttendanceStatusItemBase {
-    state: StatusType;
+export interface DailyAttendanceStatusItem extends DailyAttendanceStatusItemBase {
+    state: ClockStateType;
     startTime: Date;
     endTime: Date;
 }
@@ -89,13 +129,13 @@ export interface TodayAttendanceStatusItem extends TodayAttendanceStatusItemBase
 export interface RawMonthlyAttendanceDetailInfo {
     date: string;
     clockTime: string;
-    status: RawTodayAttendanceStatusItem[];
+    status: RawDailyAttendanceStatusItem[];
 }
 
 export interface MonthlyAttendanceDetailInfo {
     date: string;
     clockTime: Date;
-    status: TodayAttendanceStatusItem[];
+    status: DailyAttendanceStatusItem[];
 }
 
 // ==================== 申请相关 ====================

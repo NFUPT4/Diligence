@@ -57,7 +57,6 @@
         const result: Attrs = { root: {}, input: {} };
 
         for (const key in rawAttrs) {
-            console.log(key, rawAttrs[key]);
             if (key.startsWith("dg-")) result.root[key.slice(3)] = rawAttrs[key];
             else result.input[key] = rawAttrs[key];
         }
