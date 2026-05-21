@@ -50,7 +50,8 @@
         "status": "状态",
         "operation": "操作",
         "add-success": "添加成功",
-        "update-success": "更新成功"
+        "update-success": "更新成功",
+        "logout": "登出"
     },
     "auth": {
         "template": {

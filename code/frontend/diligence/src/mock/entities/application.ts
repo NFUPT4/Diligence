@@ -17,7 +17,8 @@
  * */
 // @ts-nocheck
 import { ApplicationStatus, ApplicationType, CompensationType, LeaveType, MakeupPeriod } from "@/types/common";
-import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from 'typeorm';
+import { Employee } from "@/mock/entities/employee";
 
 
 interface LeaveApplicationDetail {
@@ -40,49 +41,55 @@ interface MakeupApplicationDetail {
 export type ApplicationDetail = LeaveApplicationDetail | CompensationApplicationDetail | FieldworkApplicationDetail | MakeupApplicationDetail;
 
 
-@Entity('application')
+@Entity("application")
 export class Application {
-
     // 自增主键
     @PrimaryGeneratedColumn()
     appId: number;
 
     // 关联员工Id
-    @Column({ type: 'int' })
+    @Column({ type: "int" })
     employeeId: number;
 
+    @ManyToOne(() => Employee)
+    @JoinColumn({ name: "employeeId" })
+    employee: Employee;
+
     // 申请类型
-    @Column({ type: 'tinyint' }) // ApplicationType
+    @Column({ type: "tinyint" }) // ApplicationType
     appType: ApplicationType;
 
-    @Column({ type: 'datetime' })
+    @Column({ type: "datetime" })
     startTime: string;
 
-    @Column({ type: 'datetime' })
+    @Column({ type: "datetime" })
     endTime: string;
 
-    @Column({ type: 'tinyint', default: 0, transformer: {
-            to: (value: boolean) => value ? 1 : 0,
+    @Column({
+        type: "tinyint",
+        default: 0,
+        transformer: {
+            to: (value: boolean) => (value ? 1 : 0),
             from: (value: 0 | 1) => value === 1
-        } })
+        }
+    })
     expired: boolean;
 
-    @Column('text')
+    @Column("text")
     reason: string;
 
-    @Column({ type: 'varchar', nullable: true })
+    @Column({ type: "varchar", nullable: true })
     attachmentUrl: string;
 
-    @Column({ type: 'tinyint', default: 0 }) // ApplicationStatus
+    @Column({ type: "tinyint", default: 0 }) // ApplicationStatus
     status: ApplicationStatus;
 
-    @Column({ type: 'datetime', default: () => 'CURRENT_TIMESTAMP' })
+    @Column({ type: "datetime", default: () => "CURRENT_TIMESTAMP" })
     createTime: Date;
 
-    @Column({ type: 'json', nullable: true })
+    @Column({ type: "json", nullable: true })
     details: ApplicationDetail;
 
-    @Column({ type: 'text', nullable: true })
+    @Column({ type: "text", nullable: true })
     rejectReason: string | null;
-
 }

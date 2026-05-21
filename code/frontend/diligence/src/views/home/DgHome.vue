@@ -80,6 +80,9 @@
                 </div>
 
                 <div class="dh-main-header-right">
+
+                    <dg-style-changer />
+
                     <dg-home-user-info
                         @click="openDrawer = true"
                         class="dh-main-header-right-userinfo" />
@@ -196,6 +199,7 @@
     import router from "@/router/router";
     import { storeToRefs } from "pinia";
     import { ref } from "vue";
+    import DgStyleChanger from "@/components/DgStyleChanger.vue";
 
     /* state */
     const { userInfo } = storeToRefs(useUserStore());
@@ -219,7 +223,7 @@
     @use "@/style/global" as *
 
     @mixin card-style
-        background: white
+        background: var(--bg-card)
         border-radius: var(--card-radius)
         border: 1px solid var(--border-light)
         box-shadow: var(--shadow-sm)
@@ -242,13 +246,13 @@
                 flex: 0 0 280px
                 display: flex
                 flex-direction: column
-                background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)
+                background: linear-gradient(180deg, var(--side-bg-start) 0%, var(--side-bg-end) 100%)
                 border-right: 1px solid var(--border-light)
                 overflow-y: auto
 
             @include mobile()
                 width: 100%
-                background: rgba(255, 255, 255, 0.96)
+                background: var(--side-bg)
                 backdrop-filter: blur(10px)
                 border-top: 1px solid var(--border-light)
                 padding: 8px 0 12px
@@ -390,7 +394,7 @@
                     @mixin title-style
                         font-size: 1.8rem
                         font-weight: 600
-                        color: #0f172a
+                        color: var(--text-color)
 
                     &-title
                         @include pc()
@@ -419,8 +423,14 @@
                             display: none
 
                 &-right
+                    display: flex
+                    flex-direction: row
+                    align-items: center
+                    gap: 12px
+
                     @include pc()
-                        display: none
+                        &-userinfo
+                            display: none
 
             &-content
                 display: grid

@@ -44,6 +44,7 @@
             grid-column: 1 / -1
 
         & :slotted([class*="title"])  // 下传title
+            color: var(--text-dark)
             font-weight: 600
             font-size: 1.2rem
 

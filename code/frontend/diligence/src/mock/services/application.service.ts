@@ -23,27 +23,36 @@ import type { PendingApprovalItem } from "@/types/api";
 export default class ApplicationService {
     async getPendingApprovalList(employeeId: number, page: number, size: number) {
         const currentUser = await employeeRepo.findOne({ where: { employeeId }, relations: ["department"] });
+
         if (!currentUser) return this.emptyPaginatedResult(page, size);
 
-        let whereCondition: any = {};
-        if (currentUser.role === RoleType.ADMIN)
-            whereCondition = { status: ApplicationStatus.PENDING };
+        let whereCondition: any = { status: ApplicationStatus.PENDING };
 
-        else if (currentUser.role === RoleType.HR)
-            whereCondition = { status: ApplicationStatus.PENDING, employee: { deptId: currentUser.deptId } };
+        if (currentUser.role === RoleType.ADMIN) {
+            // 管理员查看所有
+        }
+
+        else if (currentUser.role === RoleType.HR || currentUser.role === RoleType.LEADER)
+            whereCondition = {
+                status: ApplicationStatus.PENDING,
+                employee: {
+                    department: { deptId: currentUser.deptId }
+                }
+            };
 
         else
             return this.emptyPaginatedResult(page, size);
 
+
         const [list, total] = await applicationRepo.findAndCount({
             where: whereCondition,
-            relations: ["employee"],
+            relations: ["employee", "employee.department"],
             order: { createTime: "DESC" },
             skip: (page - 1) * size,
             take: size
         });
 
-        const resultList: PendingApprovalItem[] = list.map(app => ({
+        const resultList = list.map(app => ({
             appId: app.appId,
             applicantName: app.employee?.name || "未知",
             appType: app.appType,
