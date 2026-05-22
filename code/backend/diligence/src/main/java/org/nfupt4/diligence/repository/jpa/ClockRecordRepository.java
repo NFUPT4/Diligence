@@ -38,4 +38,14 @@ public interface ClockRecordRepository extends JpaRepository<ClockRecord, Long> 
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate,
             @Param("totalWorkDays") int totalWorkDays);
+
+    List<ClockRecord> findByEmployee_EmployeeIdAndClockDate(Long employeeId, LocalDate clockDate);
+
+    @Query("SELECT cr FROM ClockRecord cr WHERE cr.employee.employeeId = :employeeId " +
+            "AND cr.clockDate = :clockDate AND cr.clockType = :clockType ORDER BY cr.clockTime ASC")
+    List<ClockRecord> findByEmployeeIdAndClockDateAndClockType(
+            @Param("employeeId") Long employeeId,
+            @Param("clockDate") LocalDate clockDate,
+            @Param("clockType") Integer clockType);
+
 }
