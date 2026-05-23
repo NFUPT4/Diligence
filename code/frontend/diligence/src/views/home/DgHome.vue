@@ -81,7 +81,9 @@
 
                 <div class="dh-main-header-right">
 
-                    <dg-style-changer />
+                    <dg-locale-switcher show-type="toggle" />
+
+                    <dg-style-switcher show-type="toggle" />
 
                     <dg-home-user-info
                         @click="openDrawer = true"
@@ -186,6 +188,8 @@
     import DgAttendanceRate from "@/views/home/statistics/DgAttendanceRate.vue";
     import DgShortcutRecord from "@/views/home/shortcut/DgShortcutRecord.vue";
     import DgShortcutCharts from "@/views/home/shortcut/DgShortcutCharts.vue";
+    import DgLocaleSwitcher from "@/components/DgLocaleSwitcher.vue";
+    import DgStyleSwitcher from "@/components/DgStyleSwitcher.vue";
     import DgHomeUserInfo from "@/views/home/DgHomeUserInfo.vue";
     import DgApproval from "@/views/home/panel/DgApproval.vue";
     import DgReviews from "@/views/home/panel/DgReviews.vue";
@@ -199,7 +203,6 @@
     import router from "@/router/router";
     import { storeToRefs } from "pinia";
     import { ref } from "vue";
-    import DgStyleChanger from "@/components/DgStyleChanger.vue";
 
     /* state */
     const { userInfo } = storeToRefs(useUserStore());

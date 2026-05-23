@@ -382,5 +382,17 @@
         "confirm-delete-dept": "确定删除部门“{name}”吗？",
         "confirm-delete-position": "确定删除岗位“{name}”吗？",
         "department": "部门"
+    },
+    "locale-switcher": {
+        "template": {
+            "switch": "切换语言",
+            "quick-switch": "快速切换"
+        }
+    },
+    "style-switcher": {
+        "template": {
+            "switch": "切换主题",
+            "quick-switch": "快速切换"
+        }
     }
 }

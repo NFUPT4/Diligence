@@ -8,8 +8,9 @@
   -->
 
 <template>
-    <div class="dg-style-changer dsc">
+    <div class="dg-style-switcher dss">
         <el-segmented
+            v-if="showType === 'select'"
             v-model="currentStyle"
             :options="styles">
             <template #default="scope">
@@ -18,6 +19,20 @@
                 <span class="dsc-label">{{ scope.item.label }}</span>
             </template>
         </el-segmented>
+
+        <el-tooltip
+            v-else
+            :content="$t(LOCAL('switch'))">
+            <el-button
+                class="dss-btn"
+                circle
+                @click="toggleStyle"
+                :title="$t(LOCAL('quick-switch'))">
+                <template #icon>
+                    <i :class="styles.find(item => item.value === currentStyle)?.icon || 'fa-solid fa-adjust'" />
+                </template>
+            </el-button>
+        </el-tooltip>
     </div>
 </template>
 
@@ -31,7 +46,15 @@
      * @copyright CC BY-NC-SA
      * */
     import useThemeStore from "@/stores/theme.store";
-    import { ref, watchEffect } from "vue";
+    import { PropType, ref, watchEffect } from "vue";
+
+    /* props */
+    defineProps({
+        showType: {
+            type: String as PropType<"select" | "toggle">,
+            default: "toggle"
+        }
+    });
 
     /* state */
     const themeStore = useThemeStore();
@@ -43,13 +66,22 @@
     ];
 
     /* methods */
+    const LOCAL = (key: string, type: string = "template") => `style-switcher.${type}.${key}`;
+
+    const toggleStyle = () => {
+        const index = styles.findIndex(item => item.value === currentStyle.value);
+
+        currentStyle.value = styles[(index + 1) % styles.length].value;
+    };
+
+    /* watch */
     watchEffect(() => themeStore.set(currentStyle.value));
 </script>
 
 <style lang="sass" scoped>
     @use "@/style/global" as *
 
-    .dsc
+    .dss
 
         & .el-segmented
             --el-segmented-item-selected-color: var(--el-text-color-primary)
@@ -59,4 +91,5 @@
         &-label
             @include mobile()
                 display: none
+
 </style>
