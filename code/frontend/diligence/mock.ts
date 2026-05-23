@@ -24,7 +24,9 @@ function logMockRequest(req: IncomingMessage, res: ServerResponse, msg?: string)
     const url = req.url || "/";
     const httpVersion = req.httpVersion || "1.1";
     const statusCode = res.statusCode || 200;
+
     const timeFormatted = formatLogTime(new Date());
+
     console.log(`${ip} - - [${timeFormatted}] "${method} ${url} HTTP/${httpVersion}" ${statusCode}`, msg ? ` - ${msg}` : "");
 }
 
@@ -34,6 +36,7 @@ function formatLogTime(date: Date): string {
     const month = date.toLocaleString("en", { month: "short" });
     const year = date.getFullYear();
     const time = date.toTimeString().slice(0, 8);
+
     return `${day}/${month}/${year}:${time}`;
 }
 
@@ -44,7 +47,9 @@ function formatLogTime(date: Date): string {
 function parseRequestBody(req: IncomingMessage) {
     return new Promise((resolve, reject) => {
         let data = '';
+
         req.on('data', chunk => { data += chunk; });
+
         req.on('end', () => {
             try {
                 resolve(data ? JSON.parse(data) : undefined);
@@ -61,13 +66,16 @@ function parseRequestBody(req: IncomingMessage) {
  */
 function findMatchingRoute(routes, url, method) {
     const pathname = url.split('?')[0];
+
     for (const route of routes) {
         if (route.method !== method) continue;
         if (route.url === pathname) return route;
         const pattern = route.url.replace(/:[^/]+/g, '([^/]+)');
         const regex = new RegExp(`^${pattern}$`);
+
         if (regex.test(pathname)) return route;
     }
+
     return null;
 }
 
@@ -78,12 +86,15 @@ function extractPathParams(routeUrl, actualUrl) {
     const routeParts = routeUrl.split('/');
     const actualParts = actualUrl.split('?')[0].split('/');
     const params = {};
+
     for (let i = 0; i < routeParts.length; i++) {
         if (routeParts[i].startsWith(':')) {
             const paramName = routeParts[i].slice(1);
+
             params[paramName] = actualParts[i] || '';
         }
     }
+
     return params;
 }
 
@@ -108,6 +119,7 @@ export default function customMockPlugin(options = {}) {
         configureServer(server) {
             // 确定是否启用
             const isEnabled = enable !== undefined ? enable : server.config.command === 'serve';
+
             if (!isEnabled) return;
 
             server.middlewares.use(async (req, res, next) => {
@@ -133,6 +145,7 @@ export default function customMockPlugin(options = {}) {
 
                 // 解析请求体
                 let body = undefined;
+
                 if (req.method === 'POST' || req.method === 'PUT')
                     body = await parseRequestBody(req);
 
@@ -140,6 +153,7 @@ export default function customMockPlugin(options = {}) {
                 // 解析 query 参数
                 const urlObj = new URL(req.url, `http://${req.headers.host}`);
                 const query = {};
+
                 urlObj.searchParams.forEach((value, key) => { query[key] = value; });
 
                 // 解析路径参数
@@ -149,6 +163,7 @@ export default function customMockPlugin(options = {}) {
 
                 try {
                     const result = await route.response(ctx);
+
                     console.log('[custom-mock-plugin] 处理结果:', route.url, result);
                     res.setHeader('Content-Type', 'application/json');
                     res.statusCode = 200;

@@ -16,36 +16,35 @@
  * @copyright CC BY-NC-SA 2026. All rights reserved.
  * */
 import type { AxiosProgressEvent } from "axios";
-import { StatusType } from "@/types/common";
+import { ClockStateType, StatusType } from "@/types/common";
 import { http } from "@/utils/service";
 import type {
     RawMonthlyAttendanceDetailResult,
     RawTodayAttendanceStatusResult,
     MonthlyAttendanceDetailResult,
+    MonthlyAttendanceDetailQuery,
+    TodayAttendanceStatusResult,
+    PendingApprovalListResult,
+    PendingApprovalListQuery,
+    ApplicationCreateResult,
+    GetMonthlyTrendResult,
+    ApplicationCreateData,
+    GetApplicationsResult,
     AttendanceRateResult,
     FetchUserInfoResult,
     LocationInfoResult,
-    MonthlyAttendanceDetailQuery,
-    TodayAttendanceStatusResult,
+    LocationInfoQuery,
+    AccountListResult,
+    AccountCreateData,
+    AccountUpdateData,
+    AccountListQuery,
+    NoticesResult,
+    UploadResult,
+    NoticesQuery,
+    AccountInfo,
     LoginResult,
     ClockData,
-    LoginData,
-    AccountListQuery,
-    AccountListResult,
-    ApplicationItem,
-    ApplicationCreateData,
-    NoticesReqeust,
-    UploadResult,
-    NoticesResult,
-    PendingApprovalListResult,
-    LocationInfoQuery,
-    GetApplicationsResult,
-    ApplicationCreateResult,
-    GetMonthlyTrendResult,
-    NoticesQuery,
-    PendingApprovalListQuery,
-    LocationListQuery,
-    LocationListResult
+    LoginData
 } from "@/types/api";
 
 
@@ -77,7 +76,7 @@ export namespace reportApi {
         return {
             status: response.status.map(item => ({
                 ...item,
-                state: item.state as StatusType,
+                state: item.state as ClockStateType,
                 startTime: item.startTime ? new Date(item.startTime) : null,
                 endTime: item.endTime ? new Date(item.endTime) : null
             }))
@@ -87,8 +86,9 @@ export namespace reportApi {
     export async function getPersonalReport(data: MonthlyAttendanceDetailQuery): Promise<MonthlyAttendanceDetailResult> {
         const response = await http.get<RawMonthlyAttendanceDetailResult>("/report/user/monthly-attendance-detail", {
             params: {
-                startTime: data.startTime.toISOString(),
-                endTime: data.endTime.toISOString()
+                empNo: data.empNo,
+                startTime: data.startTime,
+                endTime: data.endTime
             }
         });
 
@@ -103,6 +103,23 @@ export namespace reportApi {
                 clockTime: new Date(item.clockTime)
             }))
         } as MonthlyAttendanceDetailResult;
+    }
+
+    export async function getDepartmentReport(params: { deptId?: number; startDate: string; endDate: string }) {
+        return await http.get<{
+            list: any[];
+            totalEmployees: number;
+            avgRate: number;
+            totalLate: number;
+            totalAbsent: number;
+        }>("/report/department", { params });
+    }
+
+    export async function exportDepartmentReport(params: any) {
+        return await http.get<Blob>("/report/department/export", {
+            params,
+            responseType: "blob"
+        });
     }
 
 }
@@ -165,6 +182,45 @@ export namespace accountApi {
     export async function getAccountList(query: AccountListQuery) {
         return await http.get<AccountListResult>("/account/list", { params: query });
     }
+
+    export async function createEmployee(data: AccountCreateData): Promise<AccountInfo> {
+        return await http.post<AccountInfo>("/admin/employees", { data });
+    }
+
+    export async function updateEmployee(
+        employeeId: number,
+        data: AccountUpdateData
+    ): Promise<void> {
+        return await http.put(`/admin/employees/${employeeId}`, { data });
+    }
+
+    export async function resetPassword(employeeId: number): Promise<void> {
+        return await http.put(`/admin/employees/${employeeId}/reset-password`);
+    }
+
+    export async function toggleStatus(employeeId: number, status: StatusType): Promise<void> {
+        return await http.put(`/admin/employees/${employeeId}/status`, { data: { status } });
+    }
+}
+
+// eslint-disable-next-line @typescript-eslint/no-namespace
+export namespace departmentApi {
+    export async function getDepartmentList(): Promise<{ deptId: number; deptName: string }[]> {
+        return await http.get<{ deptId: number; deptName: string }[]>("/admin/departments");
+    }
+
+    export async function getTree() {
+        return await http.get<any[]>("/admin/departments/tree");
+    }
+    export async function create(data: { name: string; parentId?: number; leaderId?: number; status?: number }) {
+        return await http.post("/admin/departments", { data });
+    }
+    export async function update(deptId: number, data: { name?: string; leaderId?: number; status?: number }) {
+        return await http.put(`/admin/departments/${deptId}`, { data });
+    }
+    export async function delete_(deptId: number) {
+        return await http.del(`/admin/departments/${deptId}`);
+    }
 }
 
 
@@ -176,7 +232,7 @@ export namespace otherApi {
     }
 
     export async function getLocation(query: LocationInfoQuery): Promise<LocationInfoResult> {
-        return await http.post<LocationInfoResult>("/location", { params: query });
+        return await http.get<LocationInfoResult>("/location", { params: query });
     }
 
     export async function getNotices(query: NoticesQuery) {
@@ -211,4 +267,26 @@ export namespace ruleApi {
     export async function create(data: any) { return await http.post("/admin/rules", { data }); }
     export async function update(id: number, data: any) { return await http.put(`/admin/rules/${id}`, { data }); }
     export async function delete_(id: number) { return await http.del(`/admin/rules/${id}`); }
+}
+
+export namespace positionApi {
+    export async function getList(deptId?: number) {
+        const params = deptId ? { deptId } : {};
+        return await http.get<any[]>("/admin/positions", { params });
+    }
+    export async function create(data: { name: string; deptId: number; status?: number }) {
+        return await http.post("/admin/positions", { data });
+    }
+    export async function update(positionId: number, data: { name?: string; deptId?: number; status?: number }) {
+        return await http.put(`/admin/positions/${positionId}`, { data });
+    }
+    export async function delete_(positionId: number) {
+        return await http.del(`/admin/positions/${positionId}`);
+    }
+}
+
+export namespace employeeApi {
+    export async function getSimpleList() {
+        return await http.get<{ id: number; name: string; deptId: number }[]>("/admin/employees/simple");
+    }
 }
