@@ -1,26 +1,378 @@
 # 请求体统一结构
 Request:
     type: object
-    required: [ data ]
+    required: [data]
     properties:
         data:
             type: object
 
-
 # 登录请求体
 LoginRequest:
     allOf:
-        -   $ref: '#/Request'
-        -   type: object
-            required: [ empNo, passwordHash ]
-            properties:
-                data:
-                    type: object
-                    required: [ empNo, passwordHash ]
-                    properties:
-                        empNo:
-                            type: string
-                            example: EXP20260001
-                        passwordHash:
-                            type: string
-                            example: c4318372f98f4c46ed3a32c16ee4d7a76c832886d887631c0294b3314f34edf1
+        - $ref: '#/Request'
+        - type: object
+          required: [empNo, password]
+          properties:
+              data:
+                  type: object
+                  required: [empNo, password]
+                  properties:
+                      empNo:
+                          type: string
+                          example: EXP20260001
+                      password:
+                          type: string
+                          example: 123456
+
+# 打卡请求体
+ClockRequest:
+    allOf:
+        - $ref: '#/Request'
+        - type: object
+          required: [longitude, latitude, locationId, time]
+          properties:
+              data:
+                  type: object
+                  required: [longitude, latitude, locationId, time]
+                  properties:
+                      longitude:
+                          type: number
+                          format: double
+                      latitude:
+                          type: number
+                          format: double
+                      locationId:
+                          type: integer
+                      time:
+                          type: string
+                          format: date-time
+
+# 创建申请请求体
+ApplicationCreateRequest:
+    allOf:
+        - $ref: '#/Request'
+        - type: object
+          required: [appType, startTime, endTime, reason, details]
+          properties:
+              data:
+                  type: object
+                  required: [appType, startTime, endTime, reason, details]
+                  properties:
+                      appType:
+                          $ref: './common.yml#/ApplicationTypeEnum'
+                      startTime:
+                          type: string
+                          format: date-time
+                      endTime:
+                          type: string
+                          format: date-time
+                      reason:
+                          type: string
+                      attachmentUrl:
+                          type: string
+                      details:
+                          $ref: './common.yml#/ApplicationDetail'
+
+# 创建账号请求体
+AccountCreateRequest:
+    allOf:
+        - $ref: '#/Request'
+        - type: object
+          required: [empNo, name, role, deptId]
+          properties:
+              data:
+                  type: object
+                  required: [empNo, name, role, deptId]
+                  properties:
+                      empNo:
+                          type: string
+                      name:
+                          type: string
+                      role:
+                          $ref: './common.yml#/RoleEnum'
+                      deptId:
+                          type: integer
+                      password:
+                          type: string
+                          description: 默认123456
+
+# 更新账号请求体
+AccountUpdateRequest:
+    allOf:
+        - $ref: '#/Request'
+        - type: object
+          properties:
+              data:
+                  type: object
+                  properties:
+                      name:
+                          type: string
+                      role:
+                          $ref: './common.yml#/RoleEnum'
+                      deptId:
+                          type: integer
+                      status:
+                          $ref: './common.yml#/StatusEnableEnum'
+
+# 切换状态请求体
+ToggleStatusRequest:
+    allOf:
+        - $ref: '#/Request'
+        - type: object
+          required: [status]
+          properties:
+              data:
+                  type: object
+                  required: [status]
+                  properties:
+                      status:
+                          $ref: './common.yml#/StatusEnableEnum'
+
+# 创建部门请求体
+DepartmentCreateRequest:
+    allOf:
+        - $ref: '#/Request'
+        - type: object
+          required: [name]
+          properties:
+              data:
+                  type: object
+                  required: [name]
+                  properties:
+                      name:
+                          type: string
+                      parentId:
+                          type: integer
+                          nullable: true
+                      leaderId:
+                          type: integer
+                          nullable: true
+                      status:
+                          $ref: './common.yml#/StatusEnableEnum'
+
+# 更新部门请求体
+DepartmentUpdateRequest:
+    allOf:
+        - $ref: '#/Request'
+        - type: object
+          properties:
+              data:
+                  type: object
+                  properties:
+                      name:
+                          type: string
+                      leaderId:
+                          type: integer
+                          nullable: true
+                      status:
+                          $ref: './common.yml#/StatusEnableEnum'
+
+# 创建地点请求体
+LocationCreateRequest:
+    allOf:
+        - $ref: '#/Request'
+        - type: object
+          required: [locName, address, longitude, latitude]
+          properties:
+              data:
+                  type: object
+                  required: [locName, address, longitude, latitude]
+                  properties:
+                      locName:
+                          type: string
+                      address:
+                          type: string
+                      longitude:
+                          type: number
+                          format: double
+                      latitude:
+                          type: number
+                          format: double
+                      radius:
+                          type: integer
+                          default: 100
+                      status:
+                          $ref: './common.yml#/StatusEnableEnum'
+
+# 更新地点请求体
+LocationUpdateRequest:
+    allOf:
+        - $ref: '#/Request'
+        - type: object
+          properties:
+              data:
+                  type: object
+                  properties:
+                      locName:
+                          type: string
+                      address:
+                          type: string
+                      longitude:
+                          type: number
+                          format: double
+                      latitude:
+                          type: number
+                          format: double
+                      radius:
+                          type: integer
+                      status:
+                          $ref: './common.yml#/StatusEnableEnum'
+
+# 创建考勤组请求体
+GroupCreateRequest:
+    allOf:
+        - $ref: '#/Request'
+        - type: object
+          required: [groupName, ruleId, deptId, locationIds]
+          properties:
+              data:
+                  type: object
+                  required: [groupName, ruleId, deptId, locationIds]
+                  properties:
+                      groupName:
+                          type: string
+                      ruleId:
+                          type: integer
+                      deptId:
+                          type: integer
+                      locationIds:
+                          type: array
+                          items:
+                              type: integer
+                      status:
+                          $ref: './common.yml#/StatusEnableEnum'
+
+# 更新考勤组请求体
+GroupUpdateRequest:
+    allOf:
+        - $ref: '#/Request'
+        - type: object
+          properties:
+              data:
+                  type: object
+                  properties:
+                      groupName:
+                          type: string
+                      ruleId:
+                          type: integer
+                      deptId:
+                          type: integer
+                      locationIds:
+                          type: array
+                          items:
+                              type: integer
+                      status:
+                          $ref: './common.yml#/StatusEnableEnum'
+
+# 创建规则请求体（多态：根据ruleType包含slots或totalMinutes）
+RuleCreateRequest:
+    allOf:
+        - $ref: '#/Request'
+        - type: object
+          required: [ruleName, ruleType, lateMinutes, earlyMinutes]
+          properties:
+              data:
+                  type: object
+                  required: [ruleName, ruleType, lateMinutes, earlyMinutes]
+                  properties:
+                      ruleName:
+                          type: string
+                      ruleType:
+                          $ref: './common.yml#/RuleTypeEnum'
+                      lateMinutes:
+                          type: integer
+                      earlyMinutes:
+                          type: integer
+                      slots:
+                          type: array
+                          items:
+                              type: object
+                              required: [locationId, slotName, startTime, endTime]
+                              properties:
+                                  locationId:
+                                      type: integer
+                                  slotName:
+                                      type: string
+                                  startTime:
+                                      type: string
+                                  endTime:
+                                      type: string
+                      totalMinutes:
+                          type: integer
+                      coreHours:
+                          type: string
+
+# 更新规则请求体
+RuleUpdateRequest:
+    allOf:
+        - $ref: '#/Request'
+        - type: object
+          properties:
+              data:
+                  type: object
+                  properties:
+                      ruleName:
+                          type: string
+                      lateMinutes:
+                          type: integer
+                      earlyMinutes:
+                          type: integer
+                      slots:
+                          type: array
+                          items:
+                              type: object
+                              properties:
+                                  locationId:
+                                      type: integer
+                                  slotName:
+                                      type: string
+                                  startTime:
+                                      type: string
+                                  endTime:
+                                      type: string
+                      totalMinutes:
+                          type: integer
+                      coreHours:
+                          type: string
+
+# 创建职位请求体
+PositionCreateRequest:
+    allOf:
+        - $ref: '#/Request'
+        - type: object
+          required: [name, deptId]
+          properties:
+              data:
+                  type: object
+                  required: [name, deptId]
+                  properties:
+                      name:
+                          type: string
+                      deptId:
+                          type: integer
+                      status:
+                          $ref: './common.yml#/StatusEnableEnum'
+
+# 更新职位请求体
+PositionUpdateRequest:
+    allOf:
+        - $ref: '#/Request'
+        - type: object
+          properties:
+              data:
+                  type: object
+                  properties:
+                      name:
+                          type: string
+                      deptId:
+                          type: integer
+                      status:
+                          $ref: './common.yml#/StatusEnableEnum'
+
+# 上传文件请求体（multipart）
+UploadRequest:
+    type: object
+    properties:
+        file:
+            type: string
+            format: binary

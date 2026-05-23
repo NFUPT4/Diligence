@@ -14,6 +14,8 @@ UserInfo:
             type: integer
         deptName:
             type: string
+        status:
+            type: integer
 
 # 考勤状态枚举
 AttendanceStatusEnum:
@@ -54,3 +56,328 @@ MonthlyAttendanceDetailItem:
             type: array
             items:
                 $ref: '#/TodayAttendanceStatusItem'
+
+# 分页结果
+PaginatedResult:
+    type: object
+    properties:
+        list:
+            type: array
+            items:
+                type: object
+        total:
+            type: integer
+        page:
+            type: integer
+        pageSize:
+            type: integer
+        totalPages:
+            type: integer
+
+# 申请类型枚举
+ApplicationTypeEnum:
+    type: integer
+    enum: [0, 1, 2, 3]
+    description: "0-请假，1-加班，2-出差，3-补卡"
+
+# 申请状态枚举
+ApplicationStatusEnum:
+    type: integer
+    enum: [0, 1, 2, 3]
+    description: "0-待审批，1-已通过，2-已拒绝，3-已撤销"
+
+# 请假类型枚举
+LeaveTypeEnum:
+    type: integer
+    enum: [0, 1, 2]
+    description: "0-事假，1-病假，2-年假"
+
+# 加班补偿类型
+CompensationTypeEnum:
+    type: integer
+    enum: [0, 1]
+    description: "0-调休，1-加班费"
+
+# 补卡时段
+MakeupPeriodEnum:
+    type: integer
+    enum: [0, 1]
+    description: "0-上班，1-下班"
+
+# 申请详情（多态）
+ApplicationDetail:
+    type: object
+    properties:
+        leaveType:
+            $ref: '#/LeaveTypeEnum'
+        compensation:
+            $ref: '#/CompensationTypeEnum'
+        fieldworkLocation:
+            type: string
+        makeupDate:
+            type: string
+            format: date
+        makeupPeriod:
+            $ref: '#/MakeupPeriodEnum'
+
+# 申请项
+ApplicationItem:
+    type: object
+    properties:
+        appId:
+            type: integer
+        appType:
+            $ref: '#/ApplicationTypeEnum'
+        startTime:
+            type: string
+            format: date-time
+        endTime:
+            type: string
+            format: date-time
+        reason:
+            type: string
+        attachmentUrl:
+            type: string
+        status:
+            $ref: '#/ApplicationStatusEnum'
+        createTime:
+            type: string
+            format: date-time
+        details:
+            $ref: '#/ApplicationDetail'
+
+# 待审批申请项
+PendingApprovalItem:
+    type: object
+    properties:
+        appId:
+            type: integer
+        applicantName:
+            type: string
+        appType:
+            $ref: '#/ApplicationTypeEnum'
+        createTime:
+            type: string
+            format: date-time
+
+# 角色枚举
+RoleEnum:
+    type: integer
+    enum: [0, 1, 2, 3]
+    description: "0-员工，1-部门负责人，2-HR，3-管理员"
+
+# 状态枚举（启用/禁用）
+StatusEnableEnum:
+    type: integer
+    enum: [0, 1]
+    description: "0-禁用，1-启用"
+
+# 账号信息
+AccountInfo:
+    type: object
+    properties:
+        employeeId:
+            type: integer
+        empNo:
+            type: string
+        name:
+            type: string
+        role:
+            $ref: '#/RoleEnum'
+        deptId:
+            type: integer
+        deptName:
+            type: string
+        status:
+            $ref: '#/StatusEnableEnum'
+
+# 简易员工信息（用于选择负责人）
+SimpleEmployeeInfo:
+    type: object
+    properties:
+        id:
+            type: integer
+        name:
+            type: string
+        deptId:
+            type: integer
+
+# 部门信息
+DepartmentInfo:
+    type: object
+    properties:
+        deptId:
+            type: integer
+        deptName:
+            type: string
+        deptLeaderId:
+            type: integer
+            nullable: true
+        parentId:
+            type: integer
+            nullable: true
+        status:
+            $ref: '#/StatusEnableEnum'
+
+# 部门树节点
+DepartmentTreeNode:
+    allOf:
+        - $ref: '#/DepartmentInfo'
+        - type: object
+          properties:
+              children:
+                  type: array
+                  items:
+                      $ref: '#/DepartmentTreeNode'
+
+# 考勤地点
+LocationInfo:
+    type: object
+    properties:
+        locId:
+            type: integer
+        locName:
+            type: string
+        address:
+            type: string
+        longitude:
+            type: number
+            format: double
+        latitude:
+            type: number
+            format: double
+        radius:
+            type: integer
+        status:
+            $ref: '#/StatusEnableEnum'
+
+# 考勤规则类型
+RuleTypeEnum:
+    type: integer
+    enum: [0, 1]
+    description: "0-固定时段，1-总时长"
+
+# 考勤规则（基础）
+AttendanceRuleBase:
+    type: object
+    properties:
+        ruleId:
+            type: integer
+        ruleName:
+            type: string
+        ruleType:
+            $ref: '#/RuleTypeEnum'
+        lateMinutes:
+            type: integer
+        earlyMinutes:
+            type: integer
+
+# 时段规则（多时段）
+RuleSlot:
+    type: object
+    properties:
+        slotId:
+            type: integer
+        ruleId:
+            type: integer
+        locationId:
+            type: integer
+        slotName:
+            type: string
+        startTime:
+            type: string
+            pattern: "^([0-1][0-9]|2[0-3]):[0-5][0-9]$"
+        endTime:
+            type: string
+            pattern: "^([0-1][0-9]|2[0-3]):[0-5][0-9]$"
+        state:
+            $ref: '#/StatusEnableEnum'
+
+# 总时长规则
+RuleTotal:
+    type: object
+    properties:
+        totalId:
+            type: integer
+        ruleId:
+            type: integer
+        times:
+            type: integer
+            description: 要求工作时长（分钟）
+        coreHours:
+            type: string
+            pattern: "^([0-1][0-9]|2[0-3]):[0-5][0-9]$"
+        state:
+            $ref: '#/StatusEnableEnum'
+
+# 考勤组
+AttendanceGroup:
+    type: object
+    properties:
+        groupId:
+            type: integer
+        groupName:
+            type: string
+        rule:
+            $ref: '#/AttendanceRuleBase'
+        department:
+            $ref: '#/DepartmentInfo'
+        locations:
+            type: array
+            items:
+                $ref: '#/LocationInfo'
+        status:
+            $ref: '#/StatusEnableEnum'
+
+# 职位信息
+PositionInfo:
+    type: object
+    properties:
+        positionId:
+            type: integer
+        name:
+            type: string
+        deptId:
+            type: integer
+        status:
+            $ref: '#/StatusEnableEnum'
+        createTime:
+            type: string
+            format: date-time
+
+# 通知公告
+NoticeInfo:
+    type: object
+    properties:
+        id:
+            type: integer
+        title:
+            type: string
+        publishTime:
+            type: string
+            format: date
+
+# 部门报表条目
+DepartmentReportItem:
+    type: object
+    properties:
+        name:
+            type: string
+        empNo:
+            type: string
+        deptName:
+            type: string
+        shouldDays:
+            type: integer
+        actualDays:
+            type: integer
+        normalDays:
+            type: integer
+        lateDays:
+            type: integer
+        earlyDays:
+            type: integer
+        absentDays:
+            type: integer
+        attendanceRate:
+            type: number

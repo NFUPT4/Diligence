@@ -7,7 +7,6 @@
 
 openapi: 3.0.3
 
-# API相关元数据
 info:
     title: "勤致-员工考勤管理系统 API"
     description: "基于前后端分离架构的考勤管理RESTful API，支持GPS打卡、申请审批、报表导出、员工管理、规则配置、组织架构等功能。"
@@ -19,25 +18,38 @@ info:
         name: CC BY-NC-SA 4.0
         url: https://creativecommons.org/licenses/by-nc-sa/4.0/
 
-# 服务器连接信息
 servers:
-    -   url: http://localhost:8080/api/v1
-        description: 本地开发服务器
-    #-   url: https://your-domain.com/api/v1
-    #    description: 生产环境服务器
+    - url: http://localhost:8080/api/v1
+      description: 本地开发服务器
 
-# 标签
 tags:
-    -   name: Auth
-        description: 认证相关
-    -   name: User
-        description: 用户相关
-    -   name: Report
-        description: 报表相关
-    -   name: Statistics
-        description: 统计相关
+    - name: Auth
+      description: 认证相关
+    - name: User
+      description: 用户相关
+    - name: Report
+      description: 报表相关
+    - name: Statistics
+      description: 统计相关
+    - name: Application
+      description: 申请相关
+    - name: Clock
+      description: 打卡相关
+    - name: Account
+      description: 账号管理（管理员）
+    - name: Department
+      description: 部门管理（管理员）
+    - name: AttendanceGroup
+      description: 考勤组管理（管理员）
+    - name: AttendanceRule
+      description: 考勤规则管理（管理员）
+    - name: Location
+      description: 考勤地点管理（管理员）
+    - name: Position
+      description: 职位管理（管理员）
+    - name: Other
+      description: 其他（通知、上传等）
 
-# 组件
 components:
     securitySchemes:
         BearerAuth:
@@ -46,70 +58,128 @@ components:
             bearerFormat: JWT
             description: "登录成功后返回的JWT Token，请在请求头中携带 `Authorization: Bearer <token>`"
 
-    # 请求
     requestBodies:
-
         LoginRequest:
             $ref: './components/requests.yml#/LoginRequest'
+        ClockRequest:
+            $ref: './components/requests.yml#/ClockRequest'
+        ApplicationCreateRequest:
+            $ref: './components/requests.yml#/ApplicationCreateRequest'
+        AccountCreateRequest:
+            $ref: './components/requests.yml#/AccountCreateRequest'
+        AccountUpdateRequest:
+            $ref: './components/requests.yml#/AccountUpdateRequest'
+        ToggleStatusRequest:
+            $ref: './components/requests.yml#/ToggleStatusRequest'
+        DepartmentCreateRequest:
+            $ref: './components/requests.yml#/DepartmentCreateRequest'
+        DepartmentUpdateRequest:
+            $ref: './components/requests.yml#/DepartmentUpdateRequest'
+        LocationCreateRequest:
+            $ref: './components/requests.yml#/LocationCreateRequest'
+        LocationUpdateRequest:
+            $ref: './components/requests.yml#/LocationUpdateRequest'
+        GroupCreateRequest:
+            $ref: './components/requests.yml#/GroupCreateRequest'
+        GroupUpdateRequest:
+            $ref: './components/requests.yml#/GroupUpdateRequest'
+        RuleCreateRequest:
+            $ref: './components/requests.yml#/RuleCreateRequest'
+        RuleUpdateRequest:
+            $ref: './components/requests.yml#/RuleUpdateRequest'
+        PositionCreateRequest:
+            $ref: './components/requests.yml#/PositionCreateRequest'
+        PositionUpdateRequest:
+            $ref: './components/requests.yml#/PositionUpdateRequest'
+        UploadRequest:
+            $ref: './components/requests.yml#/UploadRequest'
 
-    # 响应
     responses:
-
-        # 错误响应
-
         UnauthorizedResponse:
-            description: 未登录或Token失效
-            content:
-                application/json:
-                    schema:
-                        $ref: './components/responses.yml#/UnauthorizedResponse'
-            
+            $ref: './components/responses.yml#/UnauthorizedResponse'
         UserNotFoundResponse:
-            description: 用户不存在
-            content:
-                application/json:
-                    schema:
-                        $ref: './components/responses.yml#/UserNotFoundResponse'
-
+            $ref: './components/responses.yml#/UserNotFoundResponse'
         UsernameOrPasswordErrorResponse:
-            description: 用户名或密码错误
-            content:
-                application/json:
-                    schema:
-                        $ref: './components/responses.yml#/UsernameOrPasswordErrorResponse'
-
+            $ref: './components/responses.yml#/UsernameOrPasswordErrorResponse'
         ParameterErrorResponse:
-            description: 参数错误
-            content:
-                application/json:
-                    schema:
-                        $ref: './components/responses.yml#/ParameterErrorResponse'
-
-        # 响应
+            $ref: './components/responses.yml#/ParameterErrorResponse'
+        AccountBanResponse:
+            $ref: './components/responses.yml#/AccountBanResponse'
+        ForbiddenResponse:
+            $ref: './components/responses.yml#/ForbiddenResponse'
+        NotFoundResponse:
+            $ref: './components/responses.yml#/NotFoundResponse'
 
         LoginResponse:
             $ref: './components/responses.yml#/LoginResponse'
-
         FetchUserInfoResponse:
             $ref: './components/responses.yml#/FetchUserInfoResponse'
-
         TodayAttendanceStatusResponse:
             $ref: './components/responses.yml#/TodayAttendanceStatusResponse'
-
         MonthlyAttendanceDetailResponse:
             $ref: './components/responses.yml#/MonthlyAttendanceDetailResponse'
-
         AttendanceRateResponse:
             $ref: './components/responses.yml#/AttendanceRateResponse'
+        GetMonthlyTrendResponse:
+            $ref: './components/responses.yml#/GetMonthlyTrendResponse'
+        DepartmentReportResponse:
+            $ref: './components/responses.yml#/DepartmentReportResponse'
+        PendingApprovalCountResponse:
+            $ref: './components/responses.yml#/PendingApprovalCountResponse'
+        ApplicationCreateResponse:
+            $ref: './components/responses.yml#/ApplicationCreateResponse'
+        GetApplicationsResponse:
+            $ref: './components/responses.yml#/GetApplicationsResponse'
+        PendingApprovalListResponse:
+            $ref: './components/responses.yml#/PendingApprovalListResponse'
+        CancelApplicationResponse:
+            $ref: './components/responses.yml#/CancelApplicationResponse'
+        ApproveApplicationResponse:
+            $ref: './components/responses.yml#/ApproveApplicationResponse'
+        AccountListResponse:
+            $ref: './components/responses.yml#/AccountListResponse'
+        AccountInfoResponse:
+            $ref: './components/responses.yml#/AccountInfoResponse'
+        SimpleEmployeesResponse:
+            $ref: './components/responses.yml#/SimpleEmployeesResponse'
+        DepartmentListResponse:
+            $ref: './components/responses.yml#/DepartmentListResponse'
+        DepartmentTreeResponse:
+            $ref: './components/responses.yml#/DepartmentTreeResponse'
+        DepartmentCreateResponse:
+            $ref: './components/responses.yml#/DepartmentCreateResponse'
+        LocationInfoResponse:
+            $ref: './components/responses.yml#/LocationInfoResponse'
+        LocationListResponse:
+            $ref: './components/responses.yml#/LocationListResponse'
+        LocationCreateResponse:
+            $ref: './components/responses.yml#/LocationCreateResponse'
+        GroupListResponse:
+            $ref: './components/responses.yml#/GroupListResponse'
+        GroupCreateResponse:
+            $ref: './components/responses.yml#/GroupCreateResponse'
+        RuleListResponse:
+            $ref: './components/responses.yml#/RuleListResponse'
+        RuleDetailResponse:
+            $ref: './components/responses.yml#/RuleDetailResponse'
+        RuleCreateResponse:
+            $ref: './components/responses.yml#/RuleCreateResponse'
+        PositionListResponse:
+            $ref: './components/responses.yml#/PositionListResponse'
+        PositionCreateResponse:
+            $ref: './components/responses.yml#/PositionCreateResponse'
+        ClockResponse:
+            $ref: './components/responses.yml#/ClockResponse'
+        UploadResponse:
+            $ref: './components/responses.yml#/UploadResponse'
+        NoticesResponse:
+            $ref: './components/responses.yml#/NoticesResponse'
 
-# API接口
 paths:
-
     # ==================== 认证相关 ====================
-
     /auth/login:
         post:
-            tags: [ Auth ]
+            tags: [Auth]
             summary: 用户登录
             requestBody:
                 required: true
@@ -124,18 +194,18 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/responses/LoginResponse'
-
                 '401':
                     $ref: '#/components/responses/UsernameOrPasswordErrorResponse'
+                '403':
+                    $ref: '#/components/responses/AccountBanResponse'
 
     # ==================== 用户相关 ====================
-
     /user/info:
         get:
-            tags: [ User ]
+            tags: [User]
             summary: 获取当前用户信息
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             responses:
                 '200':
                     description: 成功
@@ -143,54 +213,54 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/responses/FetchUserInfoResponse'
-
                 '401':
                     $ref: '#/components/responses/UnauthorizedResponse'
-
                 '404':
                     $ref: '#/components/responses/UserNotFoundResponse'
 
     # ==================== 报表相关 ====================
-
     /report/user/today-attendance-status:
         get:
-            tags: [ Report ]
+            tags: [Report]
             summary: 获取当日考勤状态
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             responses:
-                200:
+                '200':
                     description: 成功
                     content:
                         application/json:
                             schema:
                                 $ref: '#/components/responses/TodayAttendanceStatusResponse'
-
                 '401':
                     $ref: '#/components/responses/UnauthorizedResponse'
 
     /report/user/monthly-attendance-detail:
         get:
-            tags: [ Report ]
+            tags: [Report]
             summary: 获取用户月度考勤详情
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             parameters:
-                -   name: startTime
-                    in: query
-                    required: true
-                    schema:
-                        type: string
-                        format: date-time
-                    description: 查询开始时间（ISO 8601格式）
-                -   name: endTime
-                    in: query
-                    required: true
-                    schema:
-                        type: string
-                        format: date-time
-                    description: 查询结束时间（ISO 8601格式）
-
+                - name: empNo
+                  in: query
+                  schema:
+                      type: string
+                  description: 员工工号（可选，管理员查看他人）
+                - name: startTime
+                  in: query
+                  required: true
+                  schema:
+                      type: string
+                      format: date-time
+                  description: 开始时间（ISO 8601）
+                - name: endTime
+                  in: query
+                  required: true
+                  schema:
+                      type: string
+                      format: date-time
+                  description: 结束时间（ISO 8601）
             responses:
                 '200':
                     description: 成功
@@ -198,21 +268,56 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/responses/MonthlyAttendanceDetailResponse'
-
                 '400':
                     $ref: '#/components/responses/ParameterErrorResponse'
-
                 '401':
                     $ref: '#/components/responses/UnauthorizedResponse'
+                '404':
+                    $ref: '#/components/responses/UserNotFoundResponse'
+
+    /report/department:
+        get:
+            tags: [Report]
+            summary: 获取部门考勤报表（管理员/部门负责人）
+            security:
+                - BearerAuth: []
+            parameters:
+                - name: deptId
+                  in: query
+                  schema:
+                      type: integer
+                  description: 部门ID，不传则自动根据权限获取
+                - name: startDate
+                  in: query
+                  required: true
+                  schema:
+                      type: string
+                      format: date
+                - name: endDate
+                  in: query
+                  required: true
+                  schema:
+                      type: string
+                      format: date
+            responses:
+                '200':
+                    description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/DepartmentReportResponse'
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+                '403':
+                    $ref: '#/components/responses/ForbiddenResponse'
 
     # ==================== 统计相关 ====================
-
-    /statistics/user/attendance-rate:
+    /statistic/user/attendance-rate:
         get:
-            tags: [ Statistics ]
+            tags: [Statistics]
             summary: 获取用户本月考勤率
             security:
-                -   BearerAuth: [ ]
+                - BearerAuth: []
             responses:
                 '200':
                     description: 成功
@@ -220,3 +325,921 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/responses/AttendanceRateResponse'
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+
+    /statistic/company/monthly-trend:
+        get:
+            tags: [Statistics]
+            summary: 获取公司月度考勤趋势（每日打卡率）
+            security:
+                - BearerAuth: []
+            responses:
+                '200':
+                    description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/GetMonthlyTrendResponse'
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+
+    # ==================== 申请相关 ====================
+    /application/pending-approval-count:
+        get:
+            tags: [Application]
+            summary: 获取待审批申请数量（管理员/部门负责人）
+            security:
+                - BearerAuth: []
+            responses:
+                '200':
+                    description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/PendingApprovalCountResponse'
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+
+    /application/submit:
+        post:
+            tags: [Application]
+            summary: 提交申请（请假、加班、出差等）
+            security:
+                - BearerAuth: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/requestBodies/ApplicationCreateRequest'
+            responses:
+                '200':
+                    description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/ApplicationCreateResponse'
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+                '400':
+                    $ref: '#/components/responses/ParameterErrorResponse'
+
+    /application/my-applications:
+        get:
+            tags: [Application]
+            summary: 获取我的申请列表
+            security:
+                - BearerAuth: []
+            parameters:
+                - name: page
+                  in: query
+                  schema:
+                      type: integer
+                      default: 1
+                - name: size
+                  in: query
+                  schema:
+                      type: integer
+                      default: 10
+            responses:
+                '200':
+                    description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/GetApplicationsResponse'
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+
+    /application/{appId}/cancel:
+        put:
+            tags: [Application]
+            summary: 撤销申请（仅待审批状态可撤销）
+            security:
+                - BearerAuth: []
+            parameters:
+                - name: appId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+            responses:
+                '200':
+                    description: 撤销成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/CancelApplicationResponse'
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+                '400':
+                    $ref: '#/components/responses/ParameterErrorResponse'
+
+    /application/{appId}/approve:
+        put:
+            tags: [Application]
+            summary: 审批申请（通过/驳回）
+            security:
+                - BearerAuth: []
+            parameters:
+                - name: appId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [data]
+                            properties:
+                                data:
+                                    type: object
+                                    required: [approved]
+                                    properties:
+                                        approved:
+                                            type: boolean
+                                        reason:
+                                            type: string
+            responses:
+                '200':
+                    description: 审批成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/ApproveApplicationResponse'
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+                '403':
+                    $ref: '#/components/responses/ForbiddenResponse'
+                '404':
+                    $ref: '#/components/responses/NotFoundResponse'
+
+    /application/pending-list:
+        get:
+            tags: [Application]
+            summary: 获取待审批申请列表（管理员/部门负责人）
+            security:
+                - BearerAuth: []
+            parameters:
+                - name: page
+                  in: query
+                  schema:
+                      type: integer
+                      default: 1
+                - name: size
+                  in: query
+                  schema:
+                      type: integer
+                      default: 10
+            responses:
+                '200':
+                    description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/PendingApprovalListResponse'
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+
+    # ==================== 打卡相关 ====================
+    /clock/record:
+        post:
+            tags: [Clock]
+            summary: 打卡（上班/下班）
+            security:
+                - BearerAuth: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/requestBodies/ClockRequest'
+            responses:
+                '200':
+                    description: 打卡成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/ClockResponse'
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+                '400':
+                    $ref: '#/components/responses/ParameterErrorResponse'
+
+    # ==================== 账号管理（管理员） ====================
+    /account/list:
+        get:
+            tags: [Account]
+            summary: 获取员工账号列表
+            security:
+                - BearerAuth: []
+            parameters:
+                - name: page
+                  in: query
+                  schema:
+                      type: integer
+                      default: 1
+                - name: size
+                  in: query
+                  schema:
+                      type: integer
+                      default: 10
+                - name: keyword
+                  in: query
+                  schema:
+                      type: string
+                  description: 工号或姓名关键字
+            responses:
+                '200':
+                    description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/AccountListResponse'
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+
+    /admin/employees:
+        post:
+            tags: [Account]
+            summary: 创建员工账号
+            security:
+                - BearerAuth: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/requestBodies/AccountCreateRequest'
+            responses:
+                '200':
+                    description: 创建成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/AccountInfoResponse'
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+                '400':
+                    description: 工号已存在或参数错误
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/ParameterErrorResponse'
+
+    /admin/employees/simple:
+        get:
+            tags: [Account]
+            summary: 获取员工简易列表（用于选择部门负责人等）
+            security:
+                - BearerAuth: []
+            responses:
+                '200':
+                    description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/SimpleEmployeesResponse'
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+
+    /admin/employees/{employeeId}:
+        put:
+            tags: [Account]
+            summary: 更新员工信息
+            security:
+                - BearerAuth: []
+            parameters:
+                - name: employeeId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/requestBodies/AccountUpdateRequest'
+            responses:
+                '200':
+                    description: 更新成功
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    code:
+                                        type: integer
+                                        enum: [200]
+                                    msg:
+                                        type: string
+                                        enum: [OK]
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+                '404':
+                    $ref: '#/components/responses/UserNotFoundResponse'
+
+    /admin/employees/{employeeId}/reset-password:
+        put:
+            tags: [Account]
+            summary: 重置员工密码（重置为默认密码123456）
+            security:
+                - BearerAuth: []
+            parameters:
+                - name: employeeId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+            responses:
+                '200':
+                    description: 重置成功
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+                '404':
+                    $ref: '#/components/responses/UserNotFoundResponse'
+
+    /admin/employees/{employeeId}/status:
+        put:
+            tags: [Account]
+            summary: 切换员工账号状态（启用/禁用）
+            security:
+                - BearerAuth: []
+            parameters:
+                - name: employeeId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/requestBodies/ToggleStatusRequest'
+            responses:
+                '200':
+                    description: 切换成功
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+                '404':
+                    $ref: '#/components/responses/UserNotFoundResponse'
+
+    # ==================== 部门管理 ====================
+    /admin/departments:
+        get:
+            tags: [Department]
+            summary: 获取部门列表（简单列表）
+            security:
+                - BearerAuth: []
+            responses:
+                '200':
+                    description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/DepartmentListResponse'
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+        post:
+            tags: [Department]
+            summary: 创建部门
+            security:
+                - BearerAuth: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/requestBodies/DepartmentCreateRequest'
+            responses:
+                '200':
+                    description: 创建成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/DepartmentCreateResponse'
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+
+    /admin/departments/tree:
+        get:
+            tags: [Department]
+            summary: 获取部门树形结构
+            security:
+                - BearerAuth: []
+            responses:
+                '200':
+                    description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/DepartmentTreeResponse'
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+
+    /admin/departments/{deptId}:
+        put:
+            tags: [Department]
+            summary: 更新部门信息
+            security:
+                - BearerAuth: []
+            parameters:
+                - name: deptId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/requestBodies/DepartmentUpdateRequest'
+            responses:
+                '200':
+                    description: 更新成功
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+                '404':
+                    $ref: '#/components/responses/NotFoundResponse'
+        delete:
+            tags: [Department]
+            summary: 删除部门（需无子部门且无员工）
+            security:
+                - BearerAuth: []
+            parameters:
+                - name: deptId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+            responses:
+                '200':
+                    description: 删除成功
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+                '400':
+                    description: 存在子部门或员工
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/ParameterErrorResponse'
+
+    # ==================== 职位管理 ====================
+    /admin/positions:
+        get:
+            tags: [Position]
+            summary: 获取职位列表（可按部门筛选）
+            security:
+                - BearerAuth: []
+            parameters:
+                - name: deptId
+                  in: query
+                  schema:
+                      type: integer
+            responses:
+                '200':
+                    description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/PositionListResponse'
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+        post:
+            tags: [Position]
+            summary: 创建职位
+            security:
+                - BearerAuth: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/requestBodies/PositionCreateRequest'
+            responses:
+                '200':
+                    description: 创建成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/PositionCreateResponse'
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+
+    /admin/positions/{positionId}:
+        put:
+            tags: [Position]
+            summary: 更新职位
+            security:
+                - BearerAuth: []
+            parameters:
+                - name: positionId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/requestBodies/PositionUpdateRequest'
+            responses:
+                '200':
+                    description: 更新成功
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+        delete:
+            tags: [Position]
+            summary: 删除职位
+            security:
+                - BearerAuth: []
+            parameters:
+                - name: positionId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+            responses:
+                '200':
+                    description: 删除成功
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+
+    # ==================== 考勤地点管理 ====================
+    /location:
+        get:
+            tags: [Location]
+            summary: 获取单个考勤地点信息
+            security:
+                - BearerAuth: []
+            parameters:
+                - name: locationId
+                  in: query
+                  required: true
+                  schema:
+                      type: integer
+            responses:
+                '200':
+                    description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/LocationInfoResponse'
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+                '404':
+                    $ref: '#/components/responses/LocationNotExistsResponse'
+
+    /admin/locations:
+        get:
+            tags: [Location]
+            summary: 获取考勤地点列表（分页）
+            security:
+                - BearerAuth: []
+            parameters:
+                - name: page
+                  in: query
+                  schema:
+                      type: integer
+                      default: 1
+                - name: size
+                  in: query
+                  schema:
+                      type: integer
+                      default: 10
+            responses:
+                '200':
+                    description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/LocationListResponse'
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+        post:
+            tags: [Location]
+            summary: 创建考勤地点
+            security:
+                - BearerAuth: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/requestBodies/LocationCreateRequest'
+            responses:
+                '200':
+                    description: 创建成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/LocationCreateResponse'
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+
+    /admin/locations/{locId}:
+        put:
+            tags: [Location]
+            summary: 更新考勤地点
+            security:
+                - BearerAuth: []
+            parameters:
+                - name: locId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/requestBodies/LocationUpdateRequest'
+            responses:
+                '200':
+                    description: 更新成功
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+        delete:
+            tags: [Location]
+            summary: 删除考勤地点
+            security:
+                - BearerAuth: []
+            parameters:
+                - name: locId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+            responses:
+                '200':
+                    description: 删除成功
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+
+    # ==================== 考勤组管理 ====================
+    /admin/groups:
+        get:
+            tags: [AttendanceGroup]
+            summary: 获取考勤组列表（分页）
+            security:
+                - BearerAuth: []
+            parameters:
+                - name: page
+                  in: query
+                  schema:
+                      type: integer
+                      default: 1
+                - name: size
+                  in: query
+                  schema:
+                      type: integer
+                      default: 10
+            responses:
+                '200':
+                    description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/GroupListResponse'
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+        post:
+            tags: [AttendanceGroup]
+            summary: 创建考勤组
+            security:
+                - BearerAuth: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/requestBodies/GroupCreateRequest'
+            responses:
+                '200':
+                    description: 创建成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/GroupCreateResponse'
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+
+    /admin/groups/{groupId}:
+        put:
+            tags: [AttendanceGroup]
+            summary: 更新考勤组
+            security:
+                - BearerAuth: []
+            parameters:
+                - name: groupId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/requestBodies/GroupUpdateRequest'
+            responses:
+                '200':
+                    description: 更新成功
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+        delete:
+            tags: [AttendanceGroup]
+            summary: 删除考勤组（需无员工关联）
+            security:
+                - BearerAuth: []
+            parameters:
+                - name: groupId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+            responses:
+                '200':
+                    description: 删除成功
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+                '400':
+                    description: 考勤组下存在员工
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/ParameterErrorResponse'
+
+    # ==================== 考勤规则管理 ====================
+    /admin/rules:
+        get:
+            tags: [AttendanceRule]
+            summary: 获取考勤规则列表（分页）
+            security:
+                - BearerAuth: []
+            parameters:
+                - name: page
+                  in: query
+                  schema:
+                      type: integer
+                      default: 1
+                - name: size
+                  in: query
+                  schema:
+                      type: integer
+                      default: 10
+            responses:
+                '200':
+                    description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/RuleListResponse'
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+        post:
+            tags: [AttendanceRule]
+            summary: 创建考勤规则
+            security:
+                - BearerAuth: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/requestBodies/RuleCreateRequest'
+            responses:
+                '200':
+                    description: 创建成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/RuleCreateResponse'
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+
+    /admin/rules/{ruleId}:
+        get:
+            tags: [AttendanceRule]
+            summary: 获取规则详情
+            security:
+                - BearerAuth: []
+            parameters:
+                - name: ruleId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+            responses:
+                '200':
+                    description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/RuleDetailResponse'
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+                '404':
+                    $ref: '#/components/responses/NotFoundResponse'
+        put:
+            tags: [AttendanceRule]
+            summary: 更新考勤规则
+            security:
+                - BearerAuth: []
+            parameters:
+                - name: ruleId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/requestBodies/RuleUpdateRequest'
+            responses:
+                '200':
+                    description: 更新成功
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+                '404':
+                    $ref: '#/components/responses/NotFoundResponse'
+        delete:
+            tags: [AttendanceRule]
+            summary: 删除考勤规则
+            security:
+                - BearerAuth: []
+            parameters:
+                - name: ruleId
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+            responses:
+                '200':
+                    description: 删除成功
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+                '404':
+                    $ref: '#/components/responses/NotFoundResponse'
+
+    # ==================== 上传 ====================
+    /upload:
+        post:
+            tags: [Other]
+            summary: 上传文件（返回文件URL）
+            security:
+                - BearerAuth: []
+            requestBody:
+                required: true
+                content:
+                    multipart/form-data:
+                        schema:
+                            $ref: '#/components/requestBodies/UploadRequest'
+            responses:
+                '200':
+                    description: 上传成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/UploadResponse'
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
+
+    # ==================== 通知 ====================
+    /notices:
+        get:
+            tags: [Other]
+            summary: 获取通知公告列表
+            security:
+                - BearerAuth: []
+            parameters:
+                - name: page
+                  in: query
+                  schema:
+                      type: integer
+                      default: 1
+                - name: size
+                  in: query
+                  schema:
+                      type: integer
+                      default: 10
+            responses:
+                '200':
+                    description: 成功
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/responses/NoticesResponse'
+                '401':
+                    $ref: '#/components/responses/UnauthorizedResponse'
