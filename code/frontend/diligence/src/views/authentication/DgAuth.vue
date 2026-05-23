@@ -22,13 +22,15 @@
                     class="da-main-left-form"
                     :rules="rules"
                     ref="formRef"
+                    @input="handleFormChange"
                     @change="handleFormChange"
                     label-position="left"
                     @submit.prevent="handleSubmit">
                     <!-- 工号 -->
                     <el-form-item prop="empNo">
                         <dg-float-input
-                            class="da-main-left-form-item"
+                            data-testid="username-input"
+                            dg-class="da-main-left-form-item"
                             :placeholder="$t(LOCAL('input-emp'))"
                             autocomplete="on"
                             v-model="formRawInfo.empNo" />
@@ -37,8 +39,9 @@
                     <!-- 密码 -->
                     <el-form-item prop="password">
                         <dg-float-input
-                            class="da-main-left-form-item"
+                            dg-class="da-main-left-form-item"
                             type="password"
+                            data-testid="password-input"
                             :placeholder="$t(LOCAL('input-pwd'))"
                             show-password
                             v-model="formRawInfo.password" />
@@ -71,6 +74,7 @@
                     <!-- 登录按钮 -->
                     <el-form-item style="width: 100%">
                         <el-button
+                            data-testid="login-btn"
                             type="primary"
                             @click="handleSubmit(formRef)"
                             round

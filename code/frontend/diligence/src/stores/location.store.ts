@@ -21,6 +21,7 @@ import { useAsyncState } from "@vueuse/core";
 import { defineStore } from "pinia";
 import { watch } from "vue";
 
+
 export const useLocationStore = defineStore("location", () => {
     /* state */
     const coordStore = useCoordStore();
@@ -31,10 +32,11 @@ export const useLocationStore = defineStore("location", () => {
         isLoading: positionLoading,
         error: positionError
     } = useAsyncState(
-        () =>
-            new Promise<GeolocationPosition>((resolve, reject) =>
+        () => {
+            return new Promise<GeolocationPosition>((resolve, reject) =>
                 navigator.geolocation.getCurrentPosition(resolve, reject)
-            ),
+            );
+        },
         null,
         { immediate: true }
     );
@@ -59,8 +61,9 @@ export const useLocationStore = defineStore("location", () => {
     /* watch */
     watch(
         () => position.value,
-        newVal => {
-            if (newVal) addressExecute();
+        (newVal) => {
+            if (newVal)
+                addressExecute();
         }
     );
 
