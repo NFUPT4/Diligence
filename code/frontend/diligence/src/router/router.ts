@@ -7,11 +7,13 @@
  * permission, please contact NFUPT4 https://gitee.com/nfupt4.
  */
 
-import { createRouter, createWebHashHistory, createWebHistory } from "vue-router";
+import { createRouter, createWebHistory } from "vue-router";
+import DgAuth from "@/views/authentication/DgAuth.vue";
 import { useAuthStore } from "@/stores/auth.store";
 import { useUserStore } from "@/stores/user.store";
-import DgAuth from "@/views/authentication/DgAuth.vue";
+import {RoleType} from "@/types/common";
 import { userApi } from "@/api";
+
 
 const router = createRouter({
     history: createWebHistory(import.meta.env.BASE_URL),
@@ -38,19 +40,37 @@ const router = createRouter({
             path: "/application-create",
             name: "application-create",
             component: () => import("@/views/application/DgApplicationCreate.vue"),
-            meta: { requiresAuth: true }
+            meta: { requiresAuth: true, roles: [RoleType.ADMIN, RoleType.LEADER, RoleType.EMPLOYEE] }
         },
         {
             path: "/employee-management",
             name: "employee-management",
             component: () => import(/* webpackPrefetch: true */ "@/views/employeeManagment/DgEmployeeManagment.vue"),
-            meta: { requiresAuth: true }
+            meta: { requiresAuth: true, roles: [RoleType.ADMIN, RoleType.HR] }
+        },
+        {
+            path: "/application-approve",
+            name: "application-approve",
+            component: () => import("@/views/application/DgApprovalPage.vue"),
+            meta: { requiresAuth: true, roles: [RoleType.ADMIN, RoleType.LEADER] }
         },
         {
             path: "/rule-config",
             name: "rule-config",
             component: () => import(/* webpackPrefetch: true */ "@/views/clockRuleConfig/DgClockRuleConfig.vue"),
-            meta: { requiresAuth: true }
+            meta: { requiresAuth: true, roles: [RoleType.ADMIN, RoleType.LEADER] }
+        },
+        {
+            path: "/organization",
+            name: "organization",
+            component: () => import("@/views/organization/DgOrganization.vue"),
+            meta: { requiresAuth: true, roles: [RoleType.ADMIN] }
+        },
+        {
+            path: "/data-view",
+            name: "data-view",
+            component: () => import("@/views/dataView/DgDepartmentAttendance.vue"),
+            meta: { requiresAuth: true, roles: [RoleType.ADMIN, RoleType.LEADER, RoleType.HR] }
         }
     ]
 });
@@ -69,7 +89,13 @@ router.beforeEach(async (to, from) => {
                     .then(resp => {
                         userStore.userInfo = resp;
 
-                        return true;
+                        if (!to.meta.roles)
+                            return true;
+
+                        if (to.meta.roles.includes(userStore.userInfo.role))
+                            return true;
+
+                        return "/auth";
                     })
                     .catch(err => {
                         console.error(err);

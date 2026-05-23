@@ -16,8 +16,7 @@
  * @copyrigh-t CC BY-NC-SA 2026. All rights reserved.
  * */
 import { computed, ref, type Ref, type WritableComputedRef } from "vue";
-import type { Nullable } from "@/types/common";
-import type { UserInfo } from "@/types/api";
+import type { Nullable, UserInfo } from "@/types/common";
 import { defineStore } from "pinia";
 
 
@@ -37,7 +36,7 @@ export const useUserStore = defineStore("user", () => {
 
             return null;
         },
-        set: (value: UserInfo) => innerUserInfo.value= value
+        set: (value: UserInfo) => innerUserInfo. value= value
     }) as WritableComputedRef<UserInfo, UserInfo>;
 
     /* methods */
