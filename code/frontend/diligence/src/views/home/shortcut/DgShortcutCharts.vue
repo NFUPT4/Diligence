@@ -9,7 +9,7 @@
 
 <template>
 
-    <dg-shortcut>
+    <dg-shortcut @click="router.push('/data-view')">
 
         <template #icon>
 
@@ -43,6 +43,8 @@
      * @copyright CC BY-NC-SA
      * */
     import DgShortcut from "@/views/home/shortcut/DgShortcut.vue";
+    
+    import router from "@/router/router";
 </script>
 
 <style lang="sass" scoped></style>

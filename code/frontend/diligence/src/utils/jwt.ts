@@ -28,6 +28,7 @@ export function generateToken(employeeId: number, empNo: string): string {
 export function verifyToken(token: string): { employeeId: number; empNo: string } | null {
     try {
         const decoded = jwt.verify(token, SECRET) as any;
+
         return { employeeId: decoded.employeeId, empNo: decoded.empNo };
     } catch {
         return null;
