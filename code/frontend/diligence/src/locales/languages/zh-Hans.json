@@ -51,7 +51,10 @@
         "operation": "操作",
         "add-success": "添加成功",
         "update-success": "更新成功",
-        "logout": "登出"
+        "logout": "登出",
+        "query": "查询",
+        "export": "导出",
+        "detail": "详情"
     },
     "auth": {
         "template": {
@@ -393,6 +396,47 @@
         "template": {
             "switch": "切换主题",
             "quick-switch": "快速切换"
+        }
+    },
+    "department-attendance": {
+        "template": {
+            "title": "部门/公司考勤查看",
+            "dept": "选择部门",
+            "select-dept": "请选择部门",
+            "all-company": "全公司（管理员）",
+            "start-date": "开始日期",
+            "end-date": "结束日期",
+            "select-start": "请选择开始日期",
+            "select-end": "请选择结束日期",
+            "total-employees": "总人数",
+            "avg-attendance-rate": "平均出勤率",
+            "total-late": "总迟到人次",
+            "total-absent": "缺勤/缺卡人次",
+            "detail-report": "考勤明细报表",
+            "name": "姓名",
+            "empNo": "工号",
+            "should-days": "应出勤",
+            "actual-days": "实际出勤",
+            "normal": "正常",
+            "late": "迟到",
+            "early": "早退",
+            "absent": "缺勤",
+            "rate": "出勤率",
+            "analysis": "考勤分析",
+            "chart-note": "部门考勤趋势及异常占比",
+            "bar-chart": "柱状图",
+            "pie-chart": "饼图"
+        },
+        "script": {
+            "chart-legend": {
+                "0": "正常",
+                "1": "迟到",
+                "2": "缺勤"
+            },
+            "no-data": "暂无数据",
+            "export-success": "导出成功",
+            "export-error": "导出失败",
+            "chart-y-axis-name": "天数"
         }
     }
 }

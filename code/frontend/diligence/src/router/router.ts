@@ -7,12 +7,13 @@
  * permission, please contact NFUPT4 https://gitee.com/nfupt4.
  */
 
-import { createRouter, createWebHashHistory, createWebHistory } from "vue-router";
+import { createRouter, createWebHistory } from "vue-router";
+import DgAuth from "@/views/authentication/DgAuth.vue";
 import { useAuthStore } from "@/stores/auth.store";
 import { useUserStore } from "@/stores/user.store";
-import DgAuth from "@/views/authentication/DgAuth.vue";
-import { userApi } from "@/api";
 import {RoleType} from "@/types/common";
+import { userApi } from "@/api";
+
 
 const router = createRouter({
     history: createWebHistory(import.meta.env.BASE_URL),
@@ -64,6 +65,12 @@ const router = createRouter({
             name: "organization",
             component: () => import("@/views/organization/DgOrganization.vue"),
             meta: { requiresAuth: true, roles: [RoleType.ADMIN] }
+        },
+        {
+            path: "/data-view",
+            name: "data-view",
+            component: () => import("@/views/dataView/DgDepartmentAttendance.vue"),
+            meta: { requiresAuth: true, roles: [RoleType.ADMIN, RoleType.LEADER, RoleType.HR] }
         }
     ]
 });

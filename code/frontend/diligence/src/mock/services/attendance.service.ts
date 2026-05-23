@@ -49,6 +49,7 @@ import {
     toDate
 } from "@/utils";
 
+
 export default class AttendanceService {
     /**
      * 获取用户指定日期的考勤状态（支持多时段和总时长两种规则）
@@ -66,6 +67,7 @@ export default class AttendanceService {
 
         // 获取用户考勤规则
         const rule = await this.getUserRule(employeeId);
+
         if (!rule) return null;
 
         // 获取当天的请假申请（已通过且未过期）
@@ -80,6 +82,7 @@ export default class AttendanceService {
         // 根据规则类型分别处理
         if (rule.ruleType === RuleType.MULTI_SLOT) {
             const slots = await this.getRuleSlots(rule.ruleId);
+
             if (!slots.length) return [];
 
             const result: RawDailyAttendanceStatusItem[] = [];
@@ -105,9 +108,7 @@ export default class AttendanceService {
                 );
 
                 // 1. 请假覆盖优先
-                if (isOnLeave)
-                    state = ClockStateType.VACATION;
-
+                if (isOnLeave) state = ClockStateType.VACATION;
                 // 2. 有打卡记录 -> 根据打卡时间判定正常/迟到
                 else if (recordsInSlot.length > 0) {
                     const firstClock = recordsInSlot.reduce((min, curr) =>
@@ -119,17 +120,12 @@ export default class AttendanceService {
                     state = firstClock.clockTime > deadline ? ClockStateType.LATE : ClockStateType.NORMAL;
                 }
                 // 3. 无打卡记录，根据日期和时间段状态判断
-                else if (isFuture)
-                    state = ClockStateType.FUTURE;
-
+                else if (isFuture) state = ClockStateType.FUTURE;
                 else if (isToday)
-                    if (now < slotStart)
-                        state = ClockStateType.FUTURE;
-                    else if (now < slotEnd)
-                        state = ClockStateType.CURRENT;
-                    else
-                        state = ClockStateType.ABSENT; // 今日时段已结束且无打卡
-
+                    if (now < slotStart) state = ClockStateType.FUTURE;
+                    else if (now < slotEnd) state = ClockStateType.CURRENT;
+                    else state = ClockStateType.ABSENT;
+                // 今日时段已结束且无打卡
                 else
                     // 过去日期且无打卡
                     state = ClockStateType.ABSENT;
@@ -142,9 +138,11 @@ export default class AttendanceService {
                     endTime: slotEnd.toLocaleString()
                 });
             }
+
             return result;
         } else if (rule.ruleType === RuleType.TOTAL_HOURS) {
             const totalRule = await this.getRuleTotal(rule.ruleId);
+
             if (!totalRule) return null;
 
             // 检查是否全天请假（或覆盖核心时段）
@@ -152,39 +150,45 @@ export default class AttendanceService {
                 durationInDuration({ start: targetDate, end: targetDate }, { start: app.startTime, end: app.endTime })
             );
 
-            if (isFullDayLeave) {
+            if (isFullDayLeave)
                 return {
                     times: totalRule.times,
                     coreHours: totalRule.coreHours,
                     state: ClockStateType.VACATION
                 };
-            }
 
             // 计算实际工作总时长（基于 WorkSession 或从打卡记录推算）
             const workSessions = await workSessionRepo.find({
                 where: { employeeId, clockDate: targetDateStr, isValid: true }
             });
+
             let actualMinutes = 0;
-            if (workSessions.length) {
+
+            if (workSessions.length)
                 actualMinutes = workSessions.reduce((sum, ws) => sum + ws.total, 0);
-            } else {
+
+            else {
                 // 若无 WorkSession，简单使用打卡记录时间跨度（可能需要更精确，此处简化）
                 const sortedRecords = [...clockRecords].sort((a, b) => a.clockTime.getTime() - b.clockTime.getTime());
+
                 if (sortedRecords.length >= 2) {
                     const first = sortedRecords[0].clockTime;
                     const last = sortedRecords[sortedRecords.length - 1].clockTime;
+
                     actualMinutes = (last.getTime() - first.getTime()) / 60000;
-                } else if (sortedRecords.length === 1) {
+                } else if (sortedRecords.length === 1)
                     // 单次打卡无法计算时长，默认不足
                     actualMinutes = 0;
-                }
+
             }
 
             // 判断核心时段是否覆盖
             let coreCovered = true;
+
             if (totalRule.coreHours) {
                 const coreStart = toDate(`${targetDateStr} ${totalRule.coreHours}`);
                 const coreEnd = toDate(`${targetDateStr} 23:59:59`); // 核心时段结束？实际上 coreHours 可能只是一个时间点，表示要求在该时间之后有打卡？根据字段定义模糊，暂不严格
+
                 coreCovered = timesIncludeDuration(
                     clockRecords.map(r => r.clockTime),
                     { start: coreStart, end: coreEnd }
@@ -192,19 +196,21 @@ export default class AttendanceService {
             }
 
             let state: ClockStateType;
-            if (isFuture) {
+
+            if (isFuture)
                 state = ClockStateType.FUTURE;
-            } else if (isToday) {
+            else if (isToday)
                 // 今日未完成，状态为 CURRENT
                 state = ClockStateType.CURRENT;
-            } else {
+            else {
                 // 过去日期判断是否达标
                 const requiredMinutes = totalRule.times;
-                if (actualMinutes >= requiredMinutes && coreCovered) {
+
+                if (actualMinutes >= requiredMinutes && coreCovered)
                     state = ClockStateType.NORMAL;
-                } else {
+                else
                     state = ClockStateType.ABSENT;
-                }
+
             }
 
             return {
@@ -243,7 +249,8 @@ export default class AttendanceService {
 
             // 根据规则类型转换状态数据结构
             let processedStatus: DailyAttendanceStatusItem[] = [];
-            if (status && !Array.isArray(status)) {
+
+            if (status && !Array.isArray(status))
                 // 总时长规则返回单项，需要转为统一数组格式（前端可能需要兼容，此处简单包装）
                 processedStatus = [
                     {
@@ -254,14 +261,14 @@ export default class AttendanceService {
                         endTime: new Date(dateStr)
                     }
                 ];
-            } else if (Array.isArray(status)) {
+
+            else if (Array.isArray(status))
                 processedStatus = status.map(item => ({
                     ...item,
                     state: item.state,
                     startTime: new Date(item.startTime),
                     endTime: new Date(item.endTime)
                 }));
-            }
 
             result.push({
                 date: dateStr,
@@ -271,6 +278,7 @@ export default class AttendanceService {
 
             startDate.setDate(startDate.getDate() + 1);
         }
+
         return result;
     }
 
@@ -304,6 +312,7 @@ export default class AttendanceService {
     private async autoFillMissingRecords(employeeId: number, dateStr: string) {
         const targetDate = new Date(dateStr);
         const rule = await this.getUserRule(employeeId);
+
         if (!rule) return;
 
         const leaveApps = await this.getApprovedLeaveApplications(employeeId, targetDate);
@@ -311,10 +320,12 @@ export default class AttendanceService {
 
         if (rule.ruleType === RuleType.MULTI_SLOT) {
             const slots = await this.getRuleSlots(rule.ruleId);
+
             for (const slot of slots) {
                 const slotStart = toDate(slot.startTime);
                 const slotEnd = toDate(slot.endTime);
                 const hasRecord = existingRecords.some(record => timeInDuration(record.clockTime, slotStart, slotEnd));
+
                 if (hasRecord) continue;
 
                 // 检查该时段是否被请假覆盖
@@ -323,11 +334,16 @@ export default class AttendanceService {
                 );
 
                 const newRecord = new ClockRecord();
+
                 newRecord.employeeId = employeeId;
+
                 newRecord.clockDate = dateStr;
                 newRecord.clockTime = isCoveredByLeave ? slotStart : slotEnd; // 请假时段用开始时间，缺卡用时段的结束时间
+
                 newRecord.longitude = null;
+
                 newRecord.latitude = null;
+
                 newRecord.location = slot.locationId.toString();
                 newRecord.isValid = true;
                 newRecord.status = isCoveredByLeave ? ClockStateType.VACATION : ClockStateType.ABSENT;
@@ -335,16 +351,19 @@ export default class AttendanceService {
             }
         } else if (rule.ruleType === RuleType.TOTAL_HOURS) {
             const totalRule = await this.getRuleTotal(rule.ruleId);
+
             if (!totalRule) return;
 
             // 检查是否全天请假
             const isFullDayLeave = leaveApps.some(app =>
                 durationInDuration({ start: targetDate, end: targetDate }, { start: app.startTime, end: app.endTime })
             );
+
             if (isFullDayLeave) {
                 // 生成一条请假记录
                 if (!existingRecords.some(r => r.status === ClockStateType.VACATION)) {
                     const vacRecord = new ClockRecord();
+
                     vacRecord.employeeId = employeeId;
                     vacRecord.clockDate = dateStr;
                     vacRecord.clockTime = targetDate;
@@ -352,24 +371,29 @@ export default class AttendanceService {
                     vacRecord.status = ClockStateType.VACATION;
                     await clockRecordRepo.save(vacRecord);
                 }
+
                 return;
             }
 
             // 基于 WorkSession 或打卡记录计算实际时长
             let actualMinutes = 0;
             const sessions = await workSessionRepo.find({ where: { employeeId, clockDate: dateStr, isValid: true } });
-            if (sessions.length) {
+
+            if (sessions.length)
                 actualMinutes = sessions.reduce((sum, s) => sum + s.total, 0);
-            } else if (existingRecords.length >= 2) {
+
+            else if (existingRecords.length >= 2) {
                 const sorted = [...existingRecords].sort((a, b) => a.clockTime.getTime() - b.clockTime.getTime());
                 const first = sorted[0].clockTime;
                 const last = sorted[sorted.length - 1].clockTime;
+
                 actualMinutes = (last.getTime() - first.getTime()) / 60000;
             }
 
             if (actualMinutes < totalRule.times) {
                 // 生成缺卡记录
                 const absentRecord = new ClockRecord();
+
                 absentRecord.employeeId = employeeId;
                 absentRecord.clockDate = dateStr;
                 absentRecord.clockTime = new Date(`${dateStr} 23:59:59`);
@@ -394,9 +418,11 @@ export default class AttendanceService {
         if (!employee) return null;
 
         const attendanceGroup = await employee.attendanceGroup;
+
         if (!attendanceGroup) return null;
 
         const rule = await attendanceGroup.rule;
+
         return rule || null;
     }
 
@@ -433,5 +459,188 @@ export default class AttendanceService {
             .andWhere("app.expired = :expired", { expired: false })
             .andWhere("app.startTime <= :endOfDay AND app.endTime >= :startOfDay", { startOfDay, endOfDay })
             .getMany();
+    }
+
+    async getDurationStatistics(employeeId: number, startDate: Date, endDate: Date) {
+        // 1. 获取员工考勤规则
+        const rule = await this.getUserRule(employeeId);
+
+        if (!rule)
+            return { actualDays: 0, normalDays: 0, lateDays: 0, earlyDays: 0, absentDays: 0 };
+
+
+        // 2. 批量获取日期范围内的打卡记录
+        const dateRange: string[] = [];
+
+        let current = new Date(startDate);
+
+        while (current <= endDate) {
+            dateRange.push(current.toISOString().slice(0, 10));
+            current.setDate(current.getDate() + 1);
+        }
+
+        const clockRecords = await clockRecordRepo
+            .createQueryBuilder('c')
+            .where('c.employeeId = :employeeId', { employeeId })
+            .andWhere('c.clockDate IN (:...dates)', { dates: dateRange })
+            .orderBy('c.clockDate', 'ASC')
+            .addOrderBy('c.clockTime', 'ASC')
+            .getMany();
+
+        // 按日期分组打卡记录
+        const recordsByDate = new Map<string, ClockRecord[]>();
+
+        for (const record of clockRecords) {
+            if (!recordsByDate.has(record.clockDate)) recordsByDate.set(record.clockDate, []);
+            recordsByDate.get(record.clockDate)!.push(record);
+        }
+
+        // 3. 批量获取日期范围内的请假申请（已通过且未过期）
+        const leaveApps = await applicationRepo
+            .createQueryBuilder('app')
+            .where('app.employeeId = :employeeId', { employeeId })
+            .andWhere('app.appType = :leaveType', { leaveType: ApplicationType.LEAVE })
+            .andWhere('app.status = :approved', { approved: ApplicationStatus.APPROVED })
+            .andWhere('app.expired = :expired', { expired: false })
+            .andWhere('app.startTime <= :endOfRange AND app.endTime >= :startOfRange', {
+                startOfRange: startDate,
+                endOfRange: endDate
+            })
+            .getMany();
+
+        // 将请假申请按日期索引（覆盖全天的请假）
+        const leaveByDate = new Map<string, boolean>();
+
+        for (const leave of leaveApps) {
+            const leaveStart = new Date(leave.startTime);
+            const leaveEnd = new Date(leave.endTime);
+            const d = new Date(Math.max(leaveStart.getTime(), startDate.getTime()));
+
+            while (d <= leaveEnd && d <= endDate) {
+                const dateStr = d.toISOString().slice(0, 10);
+
+                leaveByDate.set(dateStr, true);
+                d.setDate(d.getDate() + 1);
+            }
+        }
+
+        // 4. 获取多时段规则的时段配置（如果是多时段规则）
+        let slots: RuleSlot[] = [];
+        let totalRule: RuleTotal | null = null;
+
+        if (rule.ruleType === RuleType.MULTI_SLOT)
+            slots = await ruleSlotsRepo.find({
+                where: { ruleId: rule.ruleId, state: StatusType.ENABLED },
+                order: { startTime: 'ASC' }
+            });
+        else
+            totalRule = await ruleTotalRepo.findOne({ where: { ruleId: rule.ruleId, state: StatusType.ENABLED } });
+
+        // 5. 遍历日期范围统计
+        let actualDays = 0, normalDays = 0, lateDays = 0, earlyDays = 0, absentDays = 0;
+
+        for (const dateStr of dateRange) {
+            const date = new Date(dateStr);
+            const isToday = dateStr === new Date().toISOString().slice(0, 10);
+            const isFuture = date > new Date();
+
+            // 处理多时段规则
+            if (rule.ruleType === RuleType.MULTI_SLOT && slots.length) {
+                let hasAttendance = false;
+                let isAbsent = true;
+                let isLate = false;
+                let isNormal = false;
+                const isLeave = leaveByDate.has(dateStr);
+
+                for (const slot of slots) {
+                    const slotStart = new Date(`${dateStr}T${slot.startTime}`);
+                    const slotEnd = new Date(`${dateStr}T${slot.endTime}`);
+                    const recordsInSlot = (recordsByDate.get(dateStr) || []).filter(record =>
+                        record.clockTime >= slotStart && record.clockTime <= slotEnd
+                    );
+
+                    // 请假覆盖优先
+                    if (isLeave) {
+                        hasAttendance = true; // 请假算实际出勤
+                        break;
+                    }
+
+                    if (recordsInSlot.length > 0) {
+                        const firstClock = recordsInSlot.reduce((min, curr) => curr.clockTime < min.clockTime ? curr : min);
+                        const lateThreshold = rule.lateMinutes || 30;
+                        const deadline = new Date(slotStart.getTime() + lateThreshold * 60000);
+
+                        if (firstClock.clockTime > deadline)
+                            isLate = true;
+                        else
+                            isNormal = true;
+
+                        hasAttendance = true;
+                        isAbsent = false;
+                        break; // 只要有一个时段有打卡，当天就算出勤
+                    } else if (isFuture || (isToday && new Date() < slotEnd))
+                        // 未来或今日未结束的时段，不计入缺勤
+                        isAbsent = false;
+                    else
+                        // 过去日期且该时段无打卡，标记缺勤，但不立即计数（可能其他时段有打卡）
+                        if (!hasAttendance) isAbsent = true;
+                }
+
+                if (hasAttendance) {
+                    actualDays++;
+                    if (isNormal) normalDays++;
+                    if (isLate) lateDays++;
+
+                } else if (isAbsent && !isFuture && !(isToday && new Date() < new Date(`${dateStr}T23:59:59`)))
+                    absentDays++;
+
+            }
+            // 处理总时长规则
+            else if (rule.ruleType === RuleType.TOTAL_HOURS && totalRule) {
+                const isLeave = leaveByDate.has(dateStr);
+
+                if (isLeave) {
+                    actualDays++;
+                    continue;
+                }
+
+                const records = recordsByDate.get(dateStr) || [];
+                let actualMinutes = 0;
+
+                if (records.length >= 2) {
+                    const sorted = [...records].sort((a, b) => a.clockTime.getTime() - b.clockTime.getTime());
+                    const first = sorted[0].clockTime;
+                    const last = sorted[sorted.length - 1].clockTime;
+
+                    actualMinutes = (last.getTime() - first.getTime()) / 60000;
+                } else if (records.length === 1)
+                    actualMinutes = 0;
+
+
+                // 核心时段覆盖检查（简化：假设核心时段为开始时间，要求有记录在核心时段之后）
+                let coreCovered = true;
+
+                if (totalRule.coreHours) {
+                    const coreStart = new Date(`${dateStr} ${totalRule.coreHours}`);
+
+                    coreCovered = records.some(r => r.clockTime >= coreStart);
+                }
+
+                const requiredMinutes = totalRule.times;
+
+                if (!isFuture && !(isToday && new Date() < new Date(`${dateStr}T23:59:59`))) {
+                    if (actualMinutes >= requiredMinutes && coreCovered) {
+                        actualDays++;
+                        normalDays++;
+                    } else
+                        absentDays++;
+
+                } else if (isFuture || isToday) {
+                    // 未来或今日未结束，不计入统计
+                }
+            }
+        }
+
+        return { actualDays, normalDays, lateDays, earlyDays, absentDays };
     }
 }

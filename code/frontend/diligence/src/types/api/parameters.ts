@@ -25,6 +25,7 @@ export interface PaginatedParams {
 // ==================== 报表相关 ====================
 
 export interface MonthlyAttendanceDetailQuery {
+    empNo?: string;
     startTime: string;
     endTime: string;
 }

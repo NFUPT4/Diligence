@@ -25,54 +25,54 @@ import { hashPassword, verifyPassword } from "@/utils/password";
 import EmployeeService from "@/mock/services/employee.service";
 import { Between } from "typeorm";
 import type {
-    AccountBanResponse,
-    AccountCreateRequest,
-    AccountInfo,
-    AccountListRequest,
-    AccountListResponse,
-    AccountUpdateRequest,
-    ApplicationCreateRequest,
+    UsernameOrPasswordErrorResponse,
+    MonthlyAttendanceDetailResponse,
+    MonthlyAttendanceDetailRequest,
+    TodayAttendanceStatusResponse,
+    PendingApprovalListResponse,
     ApplicationCreateResponse,
-    AttendanceRateResponse,
-    ClockRequest,
-    EmptyRequest,
-    FetchUserInfoResponse,
+    LocationNotExistsResponse,
+    ApplicationCreateRequest,
     GetApplicationsResponse,
     GetMonthlyTrendResponse,
-    HttpResponse,
-    LocationInfoRequest,
+    AttendanceRateResponse,
+    FetchUserInfoResponse,
+    UserNotExistsResponse,
+    AccountUpdateRequest,
+    AccountCreateRequest,
     LocationInfoResponse,
-    LocationNotExistsResponse,
-    LoginRequest,
-    LoginResponse,
-    MonthlyAttendanceDetailRequest,
-    MonthlyAttendanceDetailResponse,
-    NoticesReqeust,
-    NoticesResponse,
-    ParamsErrorResponse,
-    PendingApprovalListResponse,
     ResetPasswordRequest,
-    TodayAttendanceStatusResponse,
-    ToggleStatusRequest,
     UnauthorizedResponse,
-    UploadRequest,
+    AccountListResponse,
+    LocationInfoRequest,
+    ParamsErrorResponse,
+    ToggleStatusRequest,
+    AccountListRequest,
+    AccountBanResponse,
+    NoticesResponse,
     UploadResponse,
-    UsernameOrPasswordErrorResponse,
-    UserNotExistsResponse
+    NoticesReqeust,
+    LoginResponse,
+    UploadRequest,
+    ClockRequest,
+    EmptyRequest,
+    HttpResponse,
+    LoginRequest,
+    AccountInfo
 } from "@/types/api";
 import {
-    AppDataSource,
-    applicationRepo,
     attendanceGroupRepo,
     attendanceRuleRepo,
     clockRecordRepo,
+    applicationRepo,
     departmentRepo,
+    AppDataSource,
     employeeRepo,
-    locationRepo,
-    noticeRepo,
-    positionRepo,
     ruleSlotsRepo,
-    ruleTotalRepo
+    ruleTotalRepo,
+    locationRepo,
+    positionRepo,
+    noticeRepo,
 } from "@/mock/dataSource";
 
 type RouteReturn<T, Es extends HttpResponse<null>[] = never> =
@@ -125,7 +125,8 @@ class MockServer extends MockServerBase {
 
     /* ==================== 认证相关 ==================== */
 
-    // @ts-ignore
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/auth/login", "POST")
     async login(
         request: LoginRequest
@@ -151,7 +152,8 @@ class MockServer extends MockServerBase {
 
     /* ==================== 用户相关 ==================== */
 
-    // @ts-ignore
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/user/info", "GET")
     async fetchUserInfo(
         request: EmptyRequest
@@ -169,7 +171,8 @@ class MockServer extends MockServerBase {
 
     /* ==================== 报表相关 ==================== */
 
-    // @ts-ignore
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/report/user/today-attendance-status", "GET")
     async getTodayAttendanceStatus(
         request: EmptyRequest
@@ -183,21 +186,30 @@ class MockServer extends MockServerBase {
         return { status: result || [] };
     }
 
-    // @ts-ignore
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/report/user/monthly-attendance-detail", "GET")
     async getMonthlyAttendanceDetail(
         request: MonthlyAttendanceDetailRequest
-    ): Promise<RouteReturn<MonthlyAttendanceDetailResponse, [ParamsErrorResponse, UnauthorizedResponse]>> {
+    ): Promise<RouteReturn<MonthlyAttendanceDetailResponse, [ParamsErrorResponse, UnauthorizedResponse, UserNotExistsResponse]>> {
+        console.log(request.query);
         if (!request.query) return { code: 400, msg: "参数错误" };
 
         const employeeId = this.getCurrentEmployeeId(request);
 
         if (!employeeId) return { code: 401, msg: "请先登录" };
 
-        const { startTime, endTime } = request.query;
+        const { empNo: otherEmpNo, startTime, endTime } = request.query;
+
+        const id =
+            otherEmpNo !== undefined
+                ? (await employeeRepo.findOne({ where: { empNo: otherEmpNo } }))?.employeeId
+                : employeeId;
+
+        if (!id) return { code: 404, msg: "用户不存在" };
 
         const result = await this.attendanceService.getDurationAttendanceDetail(
-            employeeId,
+            id,
             new Date(startTime),
             new Date(endTime)
         );
@@ -205,9 +217,83 @@ class MockServer extends MockServerBase {
         return { datas: result };
     }
 
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
+    @route("/report/department", "GET")
+    async getDepartmentReport(request: any): Promise<RouteReturn<any>> {
+        const employeeId = this.getCurrentEmployeeId(request);
+
+        if (!employeeId) return { code: 401, msg: "请先登录" };
+
+        const { deptId, startDate, endDate } = request.query;
+        // 获取当前用户权限（管理员/部门负责人）
+        const currentUser = await employeeRepo.findOne({ where: { employeeId } });
+
+        if (!currentUser) return { code: 403, msg: "无权限" };
+
+        // 构建部门查询条件
+        let targetDeptId: number | null = null;
+
+        if (deptId && deptId !== "all") targetDeptId = Number(deptId);
+        else if (currentUser.role !== RoleType.ADMIN)
+            // 非管理员只能看自己部门
+            targetDeptId = currentUser.deptId;
+
+        // 获取员工列表
+        const employees = await employeeRepo.find({
+            where: targetDeptId ? { deptId: targetDeptId } : {},
+            relations: ["department"]
+        });
+
+        // 计算工作日天数
+        const workDays = this.getWorkDaysCount(new Date(startDate), new Date(endDate));
+
+        const list = [];
+        let totalLate = 0,
+            totalAbsent = 0,
+            totalActual = 0,
+            totalShould = 0;
+
+        for (const emp of employees) {
+            // 调用 attendanceService 获取员工在日期范围内的考勤统计
+            const stats = await this.attendanceService.getDurationStatistics(
+                emp.employeeId,
+                new Date(startDate),
+                new Date(endDate)
+            );
+            list.push({
+                name: emp.name,
+                empNo: emp.empNo,
+                deptName: emp.department?.deptName || "",
+                shouldDays: workDays,
+                actualDays: stats.actualDays,
+                normalDays: stats.normalDays,
+                lateDays: stats.lateDays,
+                earlyDays: stats.earlyDays,
+                absentDays: stats.absentDays,
+                attendanceRate: workDays > 0 ? Number(((stats.actualDays / workDays) * 100).toFixed(1)) : 0
+            });
+            totalLate += stats.lateDays;
+            totalAbsent += stats.absentDays;
+            totalActual += stats.actualDays;
+            totalShould += workDays;
+        }
+
+        const avgRate = totalShould > 0 ? Number(((totalActual / totalShould) * 100).toFixed(1)) : 0;
+
+        return {
+            list,
+            totalEmployees: employees.length,
+            avgRate,
+            totalLate,
+            totalAbsent
+        };
+    }
+
     /* ==================== 统计相关 ==================== */
 
-    // @ts-ignore
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/statistic/user/attendance-rate", "GET")
     async getAttendanceRate(
         request: EmptyRequest
@@ -226,9 +312,12 @@ class MockServer extends MockServerBase {
 
         // 应出勤天数：周一到周五，排除周末
         let expectedDays = 0;
+
         let current = new Date(firstDay);
+
         while (current <= lastDay) {
             const dayOfWeek = current.getDay();
+
             if (dayOfWeek !== 0 && dayOfWeek !== 6) expectedDays++;
             current.setDate(current.getDate() + 1);
         }
@@ -248,6 +337,7 @@ class MockServer extends MockServerBase {
         // 部门平均考勤率：同级部门所有员工平均值（简化：全局平均）
         const allEmployees = await employeeRepo.find({ where: { deptId: employee?.deptId } });
         let totalRate = 0;
+
         for (const emp of allEmployees) {
             const empRecords = await clockRecordRepo.find({
                 where: {
@@ -256,19 +346,24 @@ class MockServer extends MockServerBase {
                 }
             });
             const empUniqueDays = new Set(empRecords.map(r => r.clockDate));
+
             totalRate += (empUniqueDays.size / expectedDays) * 100;
         }
         const deptAvgRate = allEmployees.length ? Math.round(totalRate / allEmployees.length) : 75;
+
         return { personalRate, deptAvgRate };
     }
 
-    // @ts-ignore
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/statistic/company/monthly-trend", "GET")
     async getMonthlyTrend(
         request: EmptyRequest
     ): Promise<RouteReturn<GetMonthlyTrendResponse, [UnauthorizedResponse]>> {
         const employeeId = this.getCurrentEmployeeId(request);
+
         if (!employeeId) return { code: 401, msg: "请先登录" };
+
         const now = new Date();
         const year = now.getFullYear();
         const month = now.getMonth() + 1;
@@ -278,10 +373,12 @@ class MockServer extends MockServerBase {
 
         const allEmployees = await employeeRepo.find();
         const totalEmployees = allEmployees.length;
+
         if (totalEmployees === 0) return { dates: [], rates: [] };
 
         for (let day = 1; day <= daysInMonth; day++) {
             const dateStr = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+
             dates.push(`${month}/${day}`);
             // 统计当天有打卡记录的不同员工数
             const clockedCount = await clockRecordRepo
@@ -290,14 +387,17 @@ class MockServer extends MockServerBase {
                 .select("COUNT(DISTINCT c.employeeId)", "cnt")
                 .getRawOne();
             const rate = Math.round(((clockedCount?.cnt || 0) / totalEmployees) * 100);
+
             rates.push(rate);
         }
+
         return { dates, rates };
     }
 
     /* ==================== 申请相关 ==================== */
 
-    // @ts-ignore
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/application/pending-approval-count", "GET")
     async getPendingApprovalCount(
         request: EmptyRequest
@@ -334,7 +434,8 @@ class MockServer extends MockServerBase {
         return { count };
     }
 
-    // @ts-ignore
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/application/submit", "POST")
     async applicationCreate(
         request: ApplicationCreateRequest
@@ -362,7 +463,8 @@ class MockServer extends MockServerBase {
         };
     }
 
-    // @ts-ignore
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/application/my-applications", "GET")
     async getMyApplications(
         request: EmptyRequest
@@ -397,7 +499,8 @@ class MockServer extends MockServerBase {
         };
     }
 
-    // @ts-ignore
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/application/:appId/cancel", "PUT")
     async cancelApplication(request: EmptyRequest): Promise<RouteReturn<any>> {
         const employeeId = this.getCurrentEmployeeId(request);
@@ -421,7 +524,8 @@ class MockServer extends MockServerBase {
      * @summary 审批申请（通过/驳回）
      * @desc 先检查token，然后修改申请状态。
      */
-    // @ts-ignore
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     // ==================== 申请相关 ====================
 
     @route("/application/:appId/approve", "PUT")
@@ -429,9 +533,11 @@ class MockServer extends MockServerBase {
         request: any // 实际类型可定义为 ApproveApplicationRequest
     ): Promise<RouteReturn<boolean, [UnauthorizedResponse, ParamsErrorResponse]>> {
         const employeeId = this.getCurrentEmployeeId(request);
+
         if (!employeeId) return { code: 401, msg: "请先登录" };
 
         const appId = parseInt(request.params.appId);
+
         if (isNaN(appId)) return { code: 400, msg: "参数错误" };
 
         // 获取审批人信息（角色、部门）
@@ -439,6 +545,7 @@ class MockServer extends MockServerBase {
             where: { employeeId },
             relations: ["department"]
         });
+
         if (!approver) return { code: 401, msg: "用户不存在" };
 
         // 查询申请，连带员工信息（用于权限判断）
@@ -446,6 +553,7 @@ class MockServer extends MockServerBase {
             where: { appId },
             relations: ["employee", "employee.department"]
         });
+
         if (!application) return { code: 404, msg: "申请不存在" };
 
         // 只能审批待审批（PENDING = 0）的申请
@@ -459,29 +567,27 @@ class MockServer extends MockServerBase {
         const isLeader = approver.role === RoleType.LEADER;
 
         let hasPermission = false;
+
         if (isAdmin) {
             hasPermission = true;
         } else if (isHR || isLeader) {
             // HR 或部门负责人只能审批本部门员工的申请
             const applicantDeptId = application.employee?.deptId;
             const approverDeptId = approver.deptId;
+
             hasPermission = applicantDeptId === approverDeptId;
         }
 
-        if (!hasPermission) {
-            return { code: 403, msg: "无权限审批此申请", data: null };
-        }
+        if (!hasPermission) return { code: 403, msg: "无权限审批此申请", data: null };
 
         // ========== 执行审批 ==========
         const { approved, reason } = request.body.data || {};
-        if (typeof approved !== "boolean") {
-            return { code: 400, msg: "缺少审批结果", data: null };
-        }
+
+        if (typeof approved !== "boolean") return { code: 400, msg: "缺少审批结果", data: null };
 
         application.status = approved ? ApplicationStatus.APPROVED : ApplicationStatus.REJECTED;
-        if (!approved && reason) {
-            application.rejectReason = reason;
-        }
+        if (!approved && reason) application.rejectReason = reason;
+
         await applicationRepo.save(application);
 
         return true;
@@ -495,7 +601,8 @@ class MockServer extends MockServerBase {
      *
      * @returns {HttpResponse<null> | Array<{ appId: number; applicantName: string; appType: number; createTime: string }>} 待审批申请列表结果或错误信息
      * */
-    // @ts-ignore
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/application/pending-list", "GET")
     async getPendingApprovalList(
         request: EmptyRequest
@@ -512,12 +619,14 @@ class MockServer extends MockServerBase {
 
     /* ==================== 账号相关 ==================== */
 
-    // @ts-ignore
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/account/list", "GET")
     async getAccountList(
         request: AccountListRequest
     ): Promise<RouteReturn<AccountListResponse, [UnauthorizedResponse]>> {
         const employeeId = this.getCurrentEmployeeId(request);
+
         if (!employeeId) return { code: 401, msg: "请先登录" };
 
         const page = Number(request.query.page) || 1;
@@ -554,6 +663,7 @@ class MockServer extends MockServerBase {
     @route("/admin/employees", "POST")
     async createEmployee(request: AccountCreateRequest): Promise<RouteReturn<AccountInfo, [UnauthorizedResponse]>> {
         const currentId = this.getCurrentEmployeeId(request);
+
         if (!currentId) return { code: 401, msg: "请先登录" };
 
         const { data } = request.body;
@@ -561,6 +671,7 @@ class MockServer extends MockServerBase {
 
         // 检查工号是否已存在
         const exist = await employeeRepo.findOne({ where: { empNo } });
+
         if (exist) return { code: 400, msg: "工号已存在", data: null };
 
         const passwordHash = await hashPassword(password);
@@ -573,20 +684,24 @@ class MockServer extends MockServerBase {
             passwordHash,
             status: StatusType.ENABLED
         });
+
         await employeeRepo.save(newEmployee);
 
         // 返回创建后的信息（不含密码）
         const { passwordHash: _, ...info } = newEmployee;
         const dept = await departmentRepo.findOne({ where: { deptId } });
+
         (info as any).deptName = dept?.deptName || "";
 
         return info as AccountInfo;
     }
 
-    // @ts-ignore
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/admin/employees/:employeeId", "PUT")
     async updateEmployee(request: AccountUpdateRequest): Promise<RouteReturn<void, [UnauthorizedResponse]>> {
         const currentId = this.getCurrentEmployeeId(request);
+
         if (!currentId) return { code: 401, msg: "请先登录" };
 
         const employeeId = parseInt(request.params.employeeId);
@@ -594,6 +709,7 @@ class MockServer extends MockServerBase {
         const { name, role, deptId, status } = data;
 
         const employee = await employeeRepo.findOne({ where: { employeeId } });
+
         if (!employee) return { code: 404, msg: "员工不存在", data: null };
 
         if (name !== undefined) employee.name = name;
@@ -606,26 +722,35 @@ class MockServer extends MockServerBase {
         return null;
     }
 
-    // @ts-ignore
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/admin/employees/:employeeId/reset-password", "PUT")
     async resetPassword(request: ResetPasswordRequest): Promise<RouteReturn<void, [UnauthorizedResponse]>> {
         const currentId = this.getCurrentEmployeeId(request);
+
         if (!currentId) return { code: 401, msg: "请先登录" };
 
         const employeeId = parseInt(request.params.employeeId);
+
         const employee = await employeeRepo.findOne({ where: { employeeId } });
+
         if (!employee) return { code: 404, msg: "员工不存在", data: null };
 
         const defaultPassword = "123456";
+
         employee.passwordHash = await hashPassword(defaultPassword);
+
         await employeeRepo.save(employee);
+
         return null;
     }
 
-    // @ts-ignore
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/admin/employees/:employeeId/status", "PUT")
     async toggleEmployeeStatus(request: ToggleStatusRequest): Promise<RouteReturn<void, [UnauthorizedResponse]>> {
         const currentId = this.getCurrentEmployeeId(request);
+
         if (!currentId) return { code: 401, msg: "请先登录" };
 
         const employeeId = parseInt(request.params.employeeId);
@@ -633,33 +758,39 @@ class MockServer extends MockServerBase {
         const { status } = data; // status 为 StatusType
 
         const employee = await employeeRepo.findOne({ where: { employeeId } });
+
         if (!employee) return { code: 404, msg: "员工不存在", data: null };
 
         employee.status = status;
         await employeeRepo.save(employee);
+
         return null;
     }
 
     /* ==================== 部门相关 ==================== */
 
-    // @ts-ignore
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/admin/departments", "GET")
     async getDepartments(
         request: EmptyRequest
     ): Promise<RouteReturn<{ deptId: number; deptName: string }[], [UnauthorizedResponse]>> {
         const employeeId = this.getCurrentEmployeeId(request);
+
         if (!employeeId) return { code: 401, msg: "请先登录" };
 
         const depts = await departmentRepo.find({
             select: ["deptId", "deptName"],
             where: { status: 1 }
         });
+
         return depts;
     }
 
     /* ==================== 打卡相关 ==================== */
 
-    // @ts-ignore
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/clock/record", "POST")
     async checkIn(request: ClockRequest): Promise<RouteReturn<boolean, [UnauthorizedResponse]>> {
         const employeeId = this.getCurrentEmployeeId(request);
@@ -687,7 +818,8 @@ class MockServer extends MockServerBase {
 
     /* ==================== 其它 ==================== */
 
-    // @ts-ignore
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/location", "GET")
     async getLocation(
         request: LocationInfoRequest
@@ -703,6 +835,8 @@ class MockServer extends MockServerBase {
         return location || { code: 404, msg: "位置信息不存在", data: null };
     }
 
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/admin/locations", "GET")
     async getLocations(request: any): Promise<RouteReturn<PaginatedResult<any>, [UnauthorizedResponse]>> {
         const employeeId = this.getCurrentEmployeeId(request);
@@ -720,6 +854,8 @@ class MockServer extends MockServerBase {
         return { list, total, page, pageSize: size, totalPages: Math.ceil(total / size) };
     }
 
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/admin/locations", "POST")
     async createLocation(request: any): Promise<RouteReturn<any, [UnauthorizedResponse]>> {
         const employeeId = this.getCurrentEmployeeId(request);
@@ -734,6 +870,8 @@ class MockServer extends MockServerBase {
         return newLoc;
     }
 
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/admin/locations/:locId", "PUT")
     async updateLocation(request: any): Promise<RouteReturn<void, [UnauthorizedResponse]>> {
         const employeeId = this.getCurrentEmployeeId(request);
@@ -748,6 +886,8 @@ class MockServer extends MockServerBase {
         return null;
     }
 
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/admin/locations/:locId", "DELETE")
     async deleteLocation(request: any): Promise<RouteReturn<void, [UnauthorizedResponse]>> {
         const employeeId = this.getCurrentEmployeeId(request);
@@ -761,6 +901,8 @@ class MockServer extends MockServerBase {
         return null;
     }
 
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/admin/groups", "GET")
     async getGroups(request: any): Promise<RouteReturn<PaginatedResult<any>, [UnauthorizedResponse]>> {
         const employeeId = this.getCurrentEmployeeId(request);
@@ -778,6 +920,8 @@ class MockServer extends MockServerBase {
         return { list, total, page, pageSize: size, totalPages: Math.ceil(total / size) };
     }
 
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/admin/groups", "POST")
     async createGroup(request: any): Promise<RouteReturn<any, [UnauthorizedResponse]>> {
         const employeeId = this.getCurrentEmployeeId(request);
@@ -797,6 +941,8 @@ class MockServer extends MockServerBase {
         return group;
     }
 
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/admin/groups/:groupId", "PUT")
     async updateGroup(request: any): Promise<RouteReturn<void, [UnauthorizedResponse]>> {
         const employeeId = this.getCurrentEmployeeId(request);
@@ -820,6 +966,8 @@ class MockServer extends MockServerBase {
         return null;
     }
 
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/admin/groups/:groupId", "DELETE")
     async deleteGroup(request: any): Promise<RouteReturn<void, [UnauthorizedResponse]>> {
         const employeeId = this.getCurrentEmployeeId(request);
@@ -854,6 +1002,8 @@ class MockServer extends MockServerBase {
         return null;
     }
 
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/admin/rules", "GET")
     async getRules(request: any): Promise<RouteReturn<PaginatedResult<any>, [UnauthorizedResponse]>> {
         const employeeId = this.getCurrentEmployeeId(request);
@@ -879,6 +1029,8 @@ class MockServer extends MockServerBase {
         return { list, total, page, pageSize: size, totalPages: Math.ceil(total / size) };
     }
 
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/admin/rules/:ruleId", "GET")
     async getRuleDetail(request: any): Promise<RouteReturn<any, [UnauthorizedResponse]>> {
         const employeeId = this.getCurrentEmployeeId(request);
@@ -890,15 +1042,15 @@ class MockServer extends MockServerBase {
 
         if (!rule) return { code: 404, msg: "规则不存在" };
 
-        if (rule.ruleType === RuleType.MULTI_SLOT) {
+        if (rule.ruleType === RuleType.MULTI_SLOT)
             (rule as any).slots = await ruleSlotsRepo.find({ where: { ruleId } });
-        } else {
-            (rule as any).totalRule = await ruleTotalRepo.findOne({ where: { ruleId } });
-        }
+        else (rule as any).totalRule = await ruleTotalRepo.findOne({ where: { ruleId } });
 
         return rule;
     }
 
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/admin/rules", "POST")
     async createRule(request: any): Promise<RouteReturn<any, [UnauthorizedResponse]>> {
         const employeeId = this.getCurrentEmployeeId(request);
@@ -943,6 +1095,8 @@ class MockServer extends MockServerBase {
         return rule;
     }
 
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/admin/rules/:ruleId", "PUT")
     async updateRule(request: any): Promise<RouteReturn<void, [UnauthorizedResponse]>> {
         const employeeId = this.getCurrentEmployeeId(request);
@@ -971,6 +1125,7 @@ class MockServer extends MockServerBase {
                     endTime: slot.endTime,
                     state: StatusType.ENABLED
                 });
+
                 await ruleSlotsRepo.save(slotEntity);
             }
         } else if (rule.ruleType === RuleType.TOTAL_HOURS) {
@@ -988,6 +1143,8 @@ class MockServer extends MockServerBase {
         return null;
     }
 
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/admin/rules/:ruleId", "DELETE")
     async deleteRule(request: any): Promise<RouteReturn<void, [UnauthorizedResponse]>> {
         const employeeId = this.getCurrentEmployeeId(request);
@@ -1013,7 +1170,8 @@ class MockServer extends MockServerBase {
      *
      * @returns {HttpResponse<null> | string} 上传结果或错误信息
      * */
-    // @ts-ignore
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/upload", "POST")
     async upload(request: UploadRequest): Promise<RouteReturn<UploadResponse, [UnauthorizedResponse]>> {
         const employeeId = this.getCurrentEmployeeId(request);
@@ -1023,7 +1181,8 @@ class MockServer extends MockServerBase {
         return "/file-url";
     }
 
-    // @ts-ignore
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/notices", "GET")
     async getNotices(request: NoticesReqeust): Promise<RouteReturn<NoticesResponse, [UnauthorizedResponse]>> {
         const employeeId = this.getCurrentEmployeeId(request);
@@ -1047,6 +1206,8 @@ class MockServer extends MockServerBase {
 
     // ==================== 组织架构 API ====================
 
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/admin/departments/tree", "GET")
     async getDepartmentTree(request: EmptyRequest): Promise<RouteReturn<any[], [UnauthorizedResponse]>> {
         const employeeId = this.getCurrentEmployeeId(request);
@@ -1078,27 +1239,23 @@ class MockServer extends MockServerBase {
 
         // 构建树结构
         depts.forEach(dept => {
-
             const node = map.get(dept.deptId);
             const parentId = dept.parentId;
 
-            if (parentId === null || parentId === undefined || parentId === 0)
-                roots.push(node);
-
+            if (parentId === null || parentId === undefined || parentId === 0) roots.push(node);
             else {
                 const parent = map.get(parentId);
 
-                if (parent)
-                    parent.children.push(node);
-
-                else
-                    roots.push(node);
+                if (parent) parent.children.push(node);
+                else roots.push(node);
             }
         });
 
         return roots;
     }
 
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/admin/departments", "POST")
     async createDepartment(request: any): Promise<RouteReturn<any, [UnauthorizedResponse]>> {
         const employeeId = this.getCurrentEmployeeId(request);
@@ -1121,6 +1278,8 @@ class MockServer extends MockServerBase {
         return newDept;
     }
 
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/admin/departments/:deptId", "PUT")
     async updateDepartment(request: any): Promise<RouteReturn<void, [UnauthorizedResponse]>> {
         const employeeId = this.getCurrentEmployeeId(request);
@@ -1139,6 +1298,8 @@ class MockServer extends MockServerBase {
         return null;
     }
 
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/admin/departments/:deptId", "DELETE")
     async deleteDepartment(request: any): Promise<RouteReturn<void, [UnauthorizedResponse]>> {
         const employeeId = this.getCurrentEmployeeId(request);
@@ -1161,6 +1322,8 @@ class MockServer extends MockServerBase {
         return null;
     }
 
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/admin/positions", "GET")
     async getPositions(request: any): Promise<RouteReturn<any[], [UnauthorizedResponse]>> {
         const employeeId = this.getCurrentEmployeeId(request);
@@ -1168,13 +1331,15 @@ class MockServer extends MockServerBase {
         if (!employeeId) return { code: 401, msg: "请先登录" };
 
         const deptId = request.query.deptId ? parseInt(request.query.deptId) : undefined;
-        const query = positionRepo.createQueryBuilder('pos');
+        const query = positionRepo.createQueryBuilder("pos");
 
-        if (deptId) query.where('pos.deptId = :deptId', { deptId });
+        if (deptId) query.where("pos.deptId = :deptId", { deptId });
 
         return await query.getMany();
     }
 
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/admin/positions", "POST")
     async createPosition(request: any): Promise<RouteReturn<any, [UnauthorizedResponse]>> {
         const employeeId = this.getCurrentEmployeeId(request);
@@ -1189,6 +1354,8 @@ class MockServer extends MockServerBase {
         return pos;
     }
 
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/admin/positions/:positionId", "PUT")
     async updatePosition(request: any): Promise<RouteReturn<void, [UnauthorizedResponse]>> {
         const employeeId = this.getCurrentEmployeeId(request);
@@ -1203,6 +1370,8 @@ class MockServer extends MockServerBase {
         return null;
     }
 
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/admin/positions/:positionId", "DELETE")
     async deletePosition(request: any): Promise<RouteReturn<void, [UnauthorizedResponse]>> {
         const employeeId = this.getCurrentEmployeeId(request);
@@ -1216,9 +1385,13 @@ class MockServer extends MockServerBase {
         return null;
     }
 
-// 获取员工列表（用于选择部门负责人）
+    // 获取员工列表（用于选择部门负责人）
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     @route("/admin/employees/simple", "GET")
-    async getSimpleEmployees(request: EmptyRequest): Promise<RouteReturn<{ id: number; name: string; deptId: number }[], [UnauthorizedResponse]>> {
+    async getSimpleEmployees(
+        request: EmptyRequest
+    ): Promise<RouteReturn<{ id: number; name: string; deptId: number }[], [UnauthorizedResponse]>> {
         const employeeId = this.getCurrentEmployeeId(request);
 
         if (!employeeId) return { code: 401, msg: "请先登录" };
@@ -1233,6 +1406,17 @@ class MockServer extends MockServerBase {
         const employee = extractUserFromRequest(request);
 
         return employee?.employeeId ?? null;
+    }
+
+    protected getWorkDaysCount(startDate: Date, endDate: Date): number {
+        let count = 0;
+        const current = new Date(startDate);
+        while (current <= endDate) {
+            const dayOfWeek = current.getDay();
+            if (dayOfWeek !== 0 && dayOfWeek !== 6) count++; // 0=周日,6=周六
+            current.setDate(current.getDate() + 1);
+        }
+        return count;
     }
 }
 

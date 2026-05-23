@@ -17,7 +17,16 @@
             </el-breadcrumb-item>
         </template>
 
-        <template #left>
+        <!-- 加载中（骨架屏） -->
+        <el-skeleton
+            v-if="attendancesLoading"
+            animated
+            :rows="10" />
+
+        <!-- 加载完成 -->
+        <template
+            v-if="attendancesReady"
+            #[slotName]>
             <!-- 日历 -->
             <dg-calendar
                 :title="$t(LOCAL('calendar'))"
@@ -90,7 +99,9 @@
             </dg-panel>
         </template>
 
-        <template #right>
+        <template
+            #right
+            v-if="isSelf && attendancesReady">
             <!-- 打卡 -->
             <dg-reviews />
         </template>
@@ -121,10 +132,10 @@
     import { computed, ref, reactive, watch } from "vue";
     import useClockStore from "@/stores/clock.store";
     import { ClockStateType } from "@/types/common";
-    // import useSizeStore from "@/stores/size.store";
     import type { Nullable } from "@/types/common";
+    import useUserStore from "@/stores/user.store";
     import { useAsyncState } from "@vueuse/core";
-    // import { storeToRefs } from "pinia";
+    import { useRoute } from "vue-router";
     import { reportApi } from "@/api";
 
     interface DgCalendarModel {
@@ -136,10 +147,13 @@
 
     /* state */
     const clockStore = useClockStore();
+    const useStore = useUserStore();
 
     const recordRef = ref<Nullable<HTMLDivElement>>(null);
 
-    let currentDate: DgCalendarModel = reactive(
+    const route = useRoute();
+
+    const currentDate: DgCalendarModel = reactive(
         (() => {
             const now = new Date();
 
@@ -152,23 +166,40 @@
         })()
     );
 
-    const { state: attendances, execute: attendancesExecute } = useAsyncState(
+    const {
+        state: attendances,
+        execute: attendancesExecute,
+        isLoading: attendancesLoading,
+        isReady: attendancesReady
+    } = useAsyncState(
         async () => {
             // 该天月首
             const firstDay = new Date(Date.UTC(currentDate.year, currentDate.month, 1));
             // 该天月末
             const lastDay = new Date(Date.UTC(currentDate.year, currentDate.month + 1, 0));
 
-            return reportApi.getPersonalReport({
-                startTime: firstDay.toISOString(),
-                endTime: lastDay.toISOString()
-            });
+            const params = route.query
+                ? {
+                      empNo: route.query.empNo as string,
+                      startTime: (route.query.startTime || firstDay.toISOString()) as string,
+                      endTime: (route.query.endTime || lastDay.toISOString()) as string
+                  }
+                : {
+                      startTime: firstDay.toISOString(),
+                      endTime: lastDay.toISOString()
+                  };
+
+            return reportApi.getPersonalReport(params);
         },
         null,
         { immediate: true }
     );
 
     /* computed */
+
+    const isSelf = computed(() => (route.query.employeeId as unknown as number) === useStore.userInfo.employeeId);
+
+    const slotName = computed(() => (isSelf.value ? "left" : "default"));
 
     const attendanceMap = computed(() => {
         const map = new Map<string, MonthlyAttendanceDetailInfo>();
@@ -197,7 +228,7 @@
         }
     };
 
-    const getCellClass = (idx: number, data: { data: DgCalendarModel & { inWeek: number } } | {}) => {
+    const getCellClass = (_idx: number, data: { data: DgCalendarModel & { inWeek: number } } | object) => {
         const result = [];
 
         if ("data" in data) {
@@ -253,6 +284,7 @@
 
     /* watch */
     let lastDate: Nullable<Date> = currentDate.date;
+
     watch(
         currentDate,
         newVal => {

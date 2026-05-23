@@ -86,6 +86,7 @@ export namespace reportApi {
     export async function getPersonalReport(data: MonthlyAttendanceDetailQuery): Promise<MonthlyAttendanceDetailResult> {
         const response = await http.get<RawMonthlyAttendanceDetailResult>("/report/user/monthly-attendance-detail", {
             params: {
+                empNo: data.empNo,
                 startTime: data.startTime,
                 endTime: data.endTime
             }
@@ -102,6 +103,23 @@ export namespace reportApi {
                 clockTime: new Date(item.clockTime)
             }))
         } as MonthlyAttendanceDetailResult;
+    }
+
+    export async function getDepartmentReport(params: { deptId?: number; startDate: string; endDate: string }) {
+        return await http.get<{
+            list: any[];
+            totalEmployees: number;
+            avgRate: number;
+            totalLate: number;
+            totalAbsent: number;
+        }>("/report/department", { params });
+    }
+
+    export async function exportDepartmentReport(params: any) {
+        return await http.get<Blob>("/report/department/export", {
+            params,
+            responseType: "blob"
+        });
     }
 
 }
