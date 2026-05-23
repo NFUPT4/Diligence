@@ -25,6 +25,8 @@ import type { DgAttribute, LocalStorageKey } from "@/types/common";
  * */
 export const DG_TOKEN_KEY: LocalStorageKey<"token"> = "DG_TOKEN_KEY";
 
+export const DG_LOCALE_KEY: LocalStorageKey<"locale"> = "DG_LOCALE_KEY";
+
 /**
  * @constant DG_REMEMBER_KEY
  *

@@ -1,20 +1,392 @@
 {
+    "enum": {
+        "role": {
+            "0": "Employee",
+            "1": "Admin",
+            "2": "Department Leader",
+            "3": "HR"
+        }
+    },
+    "common": {
+        "sys-name": "“Diligence” - Enterprise Attendance System",
+        "name": "Diligence",
+        "brief": "Diligence leads to success",
+        "description": "",
+        "link": {
+            "home": "Dashboard",
+            "my-attendance": "My Attendance",
+            "data-view": "Data View",
+            "system-management": "System Management",
+            "attendance-application": "Attendance Application",
+            "employee-management": "Employee Management",
+            "rule-config": "Rule Configuration",
+            "organization": "Organization"
+        },
+        "year": "Year",
+        "month": "Month",
+        "day-ri": "Day",
+        "day": "day(s)",
+        "hour": "hour(s)",
+        "minute": "minute(s)",
+        "second": "second(s)",
+        "cancel": "Cancel",
+        "positive-confirm": "Confirm",
+        "back-to": "Back to {name}",
+        "longitude": "Longitude",
+        "latitude": "Latitude",
+        "week": {
+            "mon": "Mon",
+            "tue": "Tue",
+            "wed": "Wed",
+            "thu": "Thu",
+            "fri": "Fri",
+            "sat": "Sat",
+            "sun": "Sun"
+        },
+        "enabled": "Enabled",
+        "save": "Save",
+        "disabled": "Disabled",
+        "refresh": "Refresh",
+        "status": "Status",
+        "operation": "Actions",
+        "add-success": "Added successfully",
+        "update-success": "Updated successfully",
+        "logout": "Logout"
+    },
     "auth": {
         "template": {
             "user-login": "User Login",
-            "input-emp": "Please enter your employee ID",
-            "input-pwd": "Please enter your password",
+            "input-emp": "Please enter employee ID",
+            "input-pwd": "Please enter password",
             "remember-me": "Remember me",
             "btn-login": "Login",
             "account-login": "Account Login",
-            "account-pwd-login": "Account Password Login"
+            "account-pwd-login": "Password Login",
+            "qrcode-login": "Scan with App",
+            "login-failed-check-emp-pwd": "Login failed, please check your employee ID and password!",
+            "emp-include-letter-and-number": "Employee ID can only contain letters and numbers",
+            "pwd-less-than-6-characters": "Password must be at least 6 characters",
+            "pwd-include-b-l-letter-number-at-least": "Password must contain at least one uppercase letter, one lowercase letter, and one number"
+        }
+    },
+    "clock": {
+        "template": {
+            "location-pos": "Location Verification",
+            "loading-pos": "Getting location...",
+            "distance": "{distance} meters from checkpoint (valid range ≤ {range}m)",
+            "clock-in": "{name} Clock-in",
+            "no-task": "No clock-in tasks today. Have a nice day!",
+            "miss-task": "Missed {count} clock-in task(s) today. Please submit a makeup request!",
+            "finish": "Today's attendance completed. Have a nice evening!",
+            "pos-valid": "✓ Location valid, ready to clock in",
+            "pos-invalid": "✗ Out of clock-in range. Please move near the office.",
+            "clock-disabled": "Clock-in temporarily unavailable",
+            "location-failed": "Location failed",
+            "user-refused": "User denied location permission",
+            "position-unavailable": "Location unavailable",
+            "location-timeout": "Location timeout",
+            "request-permission": "Please grant location permission and refresh the page",
+            "unsupported-browser": "Browser does not support geolocation",
+            "modern-browser": "Please use a modern browser",
+            "clock-unabled": "Clock-in not available",
+            "loading-data": "Loading data...",
+            "today-records": "Today's Clock-in Records"
+        },
+        "script": {
+            "success": "Clock-in successful!",
+            "failed": "Clock-in failed. Please check and try again!"
         }
     },
     "home": {
         "template": {
-            "center-info-title": "Waypoint Compass",
-            "center-info-subtitle": "Intelligent life navigation system"
+            "welcome": "Welcome back, {username} 👋"
+        },
+        "attendance-status": {
+            "template": {
+                "title": "Today's Attendance Status",
+                "value": "Completed",
+                "note": "Today's Reminder",
+                "deadline": "{time} left until {name} ends",
+                "approaching": "{time} left until {name} starts",
+                "not-started": "Not started",
+                "completed": "Completed",
+                "missed": "Missed",
+                "default-name-next": "Next clock-in",
+                "default-name-this": "This clock-in",
+                "no-task": "No clock-in tasks today. Have a nice day!",
+                "miss-task": "Missed {count} clock-in task(s) today. Please submit a makeup request!",
+                "finish": "Today's attendance completed. Have a nice evening!"
+            }
+        },
+        "attendance-rate": {
+            "template": {
+                "title": "Monthly Attendance Rate",
+                "hight-than": "Above department average",
+                "low-than": "Below department average",
+                "excellent": "Excellent",
+                "good": "Good",
+                "improve": "Needs improvement",
+                "loading": "Loading..."
+            }
+        },
+        "pending-approval": {
+            "template": {
+                "title": "Pending Approvals",
+                "sub": "{count} pending"
+            }
+        },
+        "reviews": {
+            "template": {
+                "title": "Smart Clock-in",
+                "badge": "GPS Verification",
+                "location-pos": "Location Verification",
+                "loading-pos": "Getting location...",
+                "distance": "{distance} meters from checkpoint (valid range ≤ {range}m)",
+                "clock-in": "{name} Clock-in",
+                "no-task": "No clock-in tasks today. Have a nice day!",
+                "miss-task": "Missed {count} clock-in task(s) today. Please submit a makeup request!",
+                "finish": "Today's attendance completed. Have a nice evening!",
+                "pos-valid": "✓ Location valid, ready to clock in",
+                "pos-invalid": "✗ Out of clock-in range. Please move near the office.",
+                "clock-disabled": "Clock-in temporarily unavailable",
+                "location-failed": "Location failed",
+                "user-refused": "User denied location permission",
+                "position-unavailable": "Location unavailable",
+                "location-timeout": "Location timeout",
+                "request-permission": "Please grant location permission and refresh the page",
+                "unsupported-browser": "Browser does not support geolocation",
+                "modern-browser": "Please use a modern browser",
+                "clock-unabled": "Clock-in not available",
+                "loading-data": "Loading data...",
+                "today-records": "Today's Clock-in Records"
+            },
+            "script": {
+                "success": "Clock-in successful!",
+                "failed": "Clock-in failed. Please check and try again!"
+            }
+        },
+        "approval": {
+            "template": {
+                "title": "Pending Approval Requests",
+                "badge": "{count} pending",
+                "empty": "No pending approval requests",
+                "applicant": "Applicant",
+                "type": "Type",
+                "time": "Submission Time",
+                "approve": "Approve"
+            }
+        },
+        "shortcut-approval": {
+            "template": {
+                "title": "Attendance Request",
+                "desc": "Leave/Overtime/Makeup"
+            }
+        },
+        "shortcut-record": {
+            "template": {
+                "title": "Personal Attendance Record",
+                "desc": "Calendar/List View"
+            }
+        },
+        "shortcut-charts": {
+            "template": {
+                "title": "Department Attendance Report",
+                "desc": "Team attendance rate"
+            }
+        },
+        "shortcut-organization": {
+            "template": {
+                "desc": "Department Management",
+                "title": "Organization"
+            }
+        },
+        "shortcut-employee-management": {
+            "template": {
+                "title": "Position Management",
+                "desc": "Position Management"
+            }
+        },
+        "trend": {
+            "template": {
+                "title": "Monthly Attendance Trend",
+                "summary": "Monthly attendance trend"
+            }
+        },
+        "notice": {
+            "template": {
+                "title": "Announcements",
+                "empty": "No announcements"
+            }
+        }
+    },
+    "my-attendance": {
+        "template": {
+            "title": "My Attendance",
+            "calendar": "Attendance Calendar",
+            "complete": "Fully completed",
+            "absent": "Fully absent",
+            "clock-details": "Clock-in Details",
+            "recent-time": "Last {time} days",
+            "date": "Date",
+            "detail": "Details",
+            "clock-rate": "Clock-in Rate"
+        }
+    },
+    "application-create": {
+        "template": {
+            "title": "Attendance Request",
+            "fill-form": "Fill in Application Form",
+            "required-fields": "* Required fields",
+            "app-type": "Request Type",
+            "type-leave": "Leave",
+            "type-overtime": "Overtime",
+            "type-fieldwork": "Fieldwork",
+            "type-makeup": "Make-up Clock-in",
+            "leave-type": "Leave Type",
+            "leave-annual": "Annual Leave",
+            "leave-sick": "Sick Leave",
+            "leave-personal": "Personal Leave",
+            "compensation": "Overtime Compensation",
+            "compensation-money": "Overtime Pay",
+            "compensation-time": "Compensatory Time Off",
+            "fieldwork-location": "Fieldwork Location",
+            "makeup-date": "Make-up Date",
+            "makeup-period": "Make-up Period",
+            "period-morning": "Clock-in (Start of day)",
+            "period-afternoon": "Clock-out (End of day)",
+            "start-time": "Start Time",
+            "end-time": "End Time",
+            "reason": "Reason",
+            "attachment": "Attachment",
+            "submit": "Submit Request",
+            "recent-records": "Recent Requests",
+            "status-pending": "Pending",
+            "status-approved": "Approved",
+            "status-rejected": "Rejected",
+            "status-cancelled": "Cancelled",
+            "cancel": "Cancel",
+            "view-all": "View all",
+            "approval-tip": "Your request will be reviewed by your direct supervisor. Please wait.",
+            "no-records": "No requests",
+            "enter-location": "Fieldwork Location",
+            "select-date": "Please select a date",
+            "select-start": "Please select start time",
+            "select-end": "Please select end time",
+            "reason-placeholder": "Briefly describe the reason for your request",
+            "drag-or-click": "Click or drag to upload attachment",
+            "upload-tip": "Supports .jpg, .png, .pdf, max size 10MB",
+            "required-type": "Please select a request type",
+            "required-reason": "Please provide a reason",
+            "reason-length": "Reason cannot exceed 500 characters",
+            "required-leave-type": "Please select a leave type",
+            "required-compensation": "Please select overtime compensation",
+            "required-location": "Please enter fieldwork location",
+            "required-makeup-date": "Please select make-up date",
+            "required-makeup-period": "Please select make-up period",
+            "submitted-at": "Submitted at"
+        },
+        "script": {
+            "submit-success": "Request submitted!",
+            "submit-failed": "Submission failed, please try again",
+            "cancel-success": "Cancelled successfully",
+            "cancel-confirm": "Are you sure you want to cancel this request?",
+            "fetch-failed": "Failed to fetch request records",
+            "upload-success": "Upload successful",
+            "upload-failed": "Upload failed",
+            "invalid-type": "Invalid file type",
+            "file-too-large": "File size cannot exceed 10MB",
+            "cancel-title": "Cancel Request"
+        }
+    },
+    "employee-management": {
+        "template": {
+            "title": "Employee Account Management",
+            "emplist": "Employee Account List",
+            "employees-count": "Total {count} employees",
+            "table-keys": {
+                "empNo": "Employee ID",
+                "name": "Name",
+                "role": "Role",
+                "deptName": "Department",
+                "operation": "Actions"
+            },
+            "edit-employee": "Edit Employee",
+            "cancel": "Cancel",
+            "save": "Save",
+            "add-employee": "Add Employee"
+        }
+    },
+    "rule-config": {
+        "template": {
+            "title": "Attendance Rule Configuration",
+            "location-management": "Clock-in Location Management",
+            "group-management": "Attendance Group Management",
+            "rule-management": "Attendance Rule Management",
+            "location-list": "Clock-in Location List",
+            "group-list": "Attendance Group List",
+            "rule-list": "Attendance Rule List",
+            "add-location": "Add Location",
+            "add-group": "Add Group",
+            "add-rule": "Add Rule",
+            "location-keys": {
+                "locName": "Location Name",
+                "address": "Address",
+                "longitude": "Longitude",
+                "latitude": "Latitude",
+                "radius": "Allowed Radius",
+                "state": "Status",
+                "operation": "Actions"
+            },
+            "group-keys": {
+                "groupName": "Group Name",
+                "ruleName": "Rule Name",
+                "deptName": "Department Name",
+                "status": "Status",
+                "ruleId": "Rule ID",
+                "deptId": "Department ID",
+                "locations": "Clock-in Locations"
+            },
+            "rule-keys": {
+                "ruleName": "Rule Name",
+                "ruleType": "Rule Type",
+                "lateMinutes": "Late Threshold (minutes)",
+                "earlyMinutes": "Early Departure Threshold (minutes)",
+                "totalMinutes": "Total Duration (minutes)",
+                "coreHours": "Core Hours"
+            },
+            "multi-slot": "Multi-slot",
+            "total-hours": "Total Hours",
+            "slot-list": "Slot List",
+            "edit-rule": "Edit Attendance Rule",
+            "edit-location": "Edit Location"
+        }
+    },
+    "organization": {
+        "title": "Organization Structure Management",
+        "department-tree": "Department Structure",
+        "add-root": "Root Department",
+        "add-root-dept": "Add Root Department",
+        "add-child-dept": "Add Sub-department under {name}",
+        "edit-dept": "Edit Department",
+        "set-leader": "Set Department Head",
+        "dept-name": "Department Name",
+        "dept-status": "Department Status",
+        "dept-leader": "Department Head",
+        "position-list": "Position List",
+        "add-position": "Add Position",
+        "position-name": "Position Name",
+        "select-dept-first": "Please select a department first",
+        "dept-name-required": "Department name cannot be empty",
+        "position-name-required": "Position name cannot be empty",
+        "select-dept": "Please select a department",
+        "confirm-delete-dept": "Are you sure you want to delete department \"{name}\"?",
+        "confirm-delete-position": "Are you sure you want to delete position \"{name}\"?",
+        "department": "Department"
+    },
+    "locale-switcher": {
+        "template": {
+            "switch": "Switch Language",
+            "quick-switch": "Quick Switch"
         }
     }
-
 }
