@@ -1,148 +1,480 @@
 # 响应体统一结构
 Response:
     type: object
-    required: [ code, msg, data ]
+    required: [code, msg, data]
     properties:
         code:
             type: integer
             example: 200
-            const: 200
         msg:
             type: string
             example: OK
-            const: OK
         data:
             type: object
 
 # 错误响应
-
 UsernameOrPasswordErrorResponse:
     type: object
     properties:
         code:
             type: integer
-            example: 401
-            const: 401
+            enum: [401]
         msg:
             type: string
-            example: "用户名或密码错误"
-            const: "用户名或密码错误"
-
+            enum: ["用户名或密码错误"]
 
 UnauthorizedResponse:
     type: object
-    required: [ code, msg ]
+    required: [code, msg]
     properties:
         code:
             type: integer
-            example: 401
-            const: 401
+            enum: [401]
         msg:
             type: string
-            example: "请先登录"
-            const: "请先登录"
-
+            enum: ["请先登录"]
 
 UserNotFoundResponse:
     type: object
-    required: [ code, msg ]
+    required: [code, msg]
     properties:
         code:
             type: integer
-            example: 404
-            const: 404
+            enum: [404]
         msg:
             type: string
-            example: "用户不存在"
-            const: "用户不存在"
-
+            enum: ["用户不存在"]
 
 ParameterErrorResponse:
     type: object
-    required: [ code, msg ]
+    required: [code, msg]
     properties:
         code:
             type: integer
-            example: 400
-            const: 400
+            enum: [400]
         msg:
             type: string
-            example: "参数错误"
-            const: "参数错误"
+            enum: ["参数错误"]
 
-# 响应
+AccountBanResponse:
+    type: object
+    properties:
+        code:
+            type: integer
+            enum: [403]
+        msg:
+            type: string
+            enum: ["账号已被禁用"]
 
+ForbiddenResponse:
+    type: object
+    properties:
+        code:
+            type: integer
+            enum: [403]
+        msg:
+            type: string
+            enum: ["无权限"]
+
+NotFoundResponse:
+    type: object
+    properties:
+        code:
+            type: integer
+            enum: [404]
+        msg:
+            type: string
+            enum: ["资源不存在"]
+
+LocationNotExistsResponse:
+    type: object
+    properties:
+        code:
+            type: integer
+            enum: [404]
+        msg:
+            type: string
+            enum: ["位置信息不存在"]
+
+# 认证响应
 LoginResponse:
     allOf:
-        -   $ref: '#/Response'
-        -   type: object
-            properties:
-                data:
-                    type: object
-                    required: [ token, userInfo ]
-                    properties:
-                        token:
-                            type: string
-                            description: JWT访问令牌
-                        userInfo:
-                            $ref: './common.yml#/UserInfo'
-
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  type: object
+                  required: [token, userInfo]
+                  properties:
+                      token:
+                          type: string
+                      userInfo:
+                          $ref: './common.yml#/UserInfo'
 
 FetchUserInfoResponse:
     allOf:
-        -   $ref: '#/Response'
-        -   type: object
-            properties:
-                data:
-                    type: object
-                    required: [ userInfo ]
-                    properties:
-                        userInfo:
-                            $ref: './common.yml#/UserInfo'
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  $ref: './common.yml#/UserInfo'
 
-
+# 报表响应
 TodayAttendanceStatusResponse:
     allOf:
-        -   $ref: '#/Response'
-        -   type: object
-            properties:
-                data:
-                    type: object
-                    required: [ status ]
-                    properties:
-                        status:
-                            type: array
-                            items:
-                                $ref: './common.yml#/TodayAttendanceStatusItem'
-
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  type: object
+                  required: [status]
+                  properties:
+                      status:
+                          type: array
+                          items:
+                              $ref: './common.yml#/TodayAttendanceStatusItem'
 
 MonthlyAttendanceDetailResponse:
     allOf:
-        -   $ref: '#/Response'
-        -   type: object
-            properties:
-                data:
-                    type: object
-                    required: [ datas ]
-                    properties:
-                        datas:
-                            type: array
-                            items:
-                                $ref: './common.yml#/MonthlyAttendanceDetailItem'
-
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  type: object
+                  required: [datas]
+                  properties:
+                      datas:
+                          type: array
+                          items:
+                              $ref: './common.yml#/MonthlyAttendanceDetailItem'
 
 AttendanceRateResponse:
     allOf:
-        -   $ref: '#/Response'
-        -   type: object
-            properties:
-                data:
-                    type: object
-                    required: [ personalRate, deptAvgRate ]
-                    properties:
-                        personalRate:
-                            type: number
-                            description: 个人考勤率
-                        deptAvgRate:
-                            type: number
-                            description: 部门平均考勤率
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  type: object
+                  required: [personalRate, deptAvgRate]
+                  properties:
+                      personalRate:
+                          type: number
+                      deptAvgRate:
+                          type: number
+
+GetMonthlyTrendResponse:
+    allOf:
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  type: object
+                  required: [dates, rates]
+                  properties:
+                      dates:
+                          type: array
+                          items:
+                              type: string
+                      rates:
+                          type: array
+                          items:
+                              type: integer
+
+DepartmentReportResponse:
+    allOf:
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  type: object
+                  required: [list, totalEmployees, avgRate, totalLate, totalAbsent]
+                  properties:
+                      list:
+                          type: array
+                          items:
+                              $ref: './common.yml#/DepartmentReportItem'
+                      totalEmployees:
+                          type: integer
+                      avgRate:
+                          type: number
+                      totalLate:
+                          type: integer
+                      totalAbsent:
+                          type: integer
+
+# 申请响应
+PendingApprovalCountResponse:
+    allOf:
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  type: object
+                  required: [count]
+                  properties:
+                      count:
+                          type: integer
+
+ApplicationCreateResponse:
+    allOf:
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  $ref: './common.yml#/ApplicationItem'
+
+GetApplicationsResponse:
+    allOf:
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  $ref: './common.yml#/PaginatedResult'
+                  # 实际 items 类型为 ApplicationItem，OpenAPI 3.0 无法直接泛型，可描述为
+                  # 但为了简洁，不深入，前端已知晓结构
+
+PendingApprovalListResponse:
+    allOf:
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  allOf:
+                      - $ref: './common.yml#/PaginatedResult'
+                      - type: object
+                        properties:
+                            list:
+                                type: array
+                                items:
+                                    $ref: './common.yml#/PendingApprovalItem'
+
+CancelApplicationResponse:
+    allOf:
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  type: boolean
+
+ApproveApplicationResponse:
+    allOf:
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  type: boolean
+
+# 账号响应
+AccountListResponse:
+    allOf:
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  allOf:
+                      - $ref: './common.yml#/PaginatedResult'
+                      - type: object
+                        properties:
+                            list:
+                                type: array
+                                items:
+                                    $ref: './common.yml#/AccountInfo'
+
+AccountInfoResponse:
+    allOf:
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  $ref: './common.yml#/AccountInfo'
+
+SimpleEmployeesResponse:
+    allOf:
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  type: array
+                  items:
+                      $ref: './common.yml#/SimpleEmployeeInfo'
+
+# 部门响应
+DepartmentListResponse:
+    allOf:
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  type: array
+                  items:
+                      $ref: './common.yml#/DepartmentInfo'
+
+DepartmentTreeResponse:
+    allOf:
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  type: array
+                  items:
+                      $ref: './common.yml#/DepartmentTreeNode'
+
+DepartmentCreateResponse:
+    allOf:
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  $ref: './common.yml#/DepartmentInfo'
+
+# 地点响应
+LocationInfoResponse:
+    allOf:
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  $ref: './common.yml#/LocationInfo'
+
+LocationListResponse:
+    allOf:
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  allOf:
+                      - $ref: './common.yml#/PaginatedResult'
+                      - type: object
+                        properties:
+                            list:
+                                type: array
+                                items:
+                                    $ref: './common.yml#/LocationInfo'
+
+LocationCreateResponse:
+    allOf:
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  $ref: './common.yml#/LocationInfo'
+
+# 考勤组响应
+GroupListResponse:
+    allOf:
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  allOf:
+                      - $ref: './common.yml#/PaginatedResult'
+                      - type: object
+                        properties:
+                            list:
+                                type: array
+                                items:
+                                    $ref: './common.yml#/AttendanceGroup'
+
+GroupCreateResponse:
+    allOf:
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  $ref: './common.yml#/AttendanceGroup'
+
+# 规则响应
+RuleListResponse:
+    allOf:
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  allOf:
+                      - $ref: './common.yml#/PaginatedResult'
+                      - type: object
+                        properties:
+                            list:
+                                type: array
+                                items:
+                                    $ref: './common.yml#/AttendanceRuleBase'
+
+RuleDetailResponse:
+    allOf:
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  type: object
+                  allOf:
+                      - $ref: './common.yml#/AttendanceRuleBase'
+                      - type: object
+                        properties:
+                            slots:
+                                type: array
+                                items:
+                                    $ref: './common.yml#/RuleSlot'
+                            totalRule:
+                                $ref: './common.yml#/RuleTotal'
+
+RuleCreateResponse:
+    allOf:
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  $ref: './common.yml#/AttendanceRuleBase'
+
+# 职位响应
+PositionListResponse:
+    allOf:
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  type: array
+                  items:
+                      $ref: './common.yml#/PositionInfo'
+
+PositionCreateResponse:
+    allOf:
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  $ref: './common.yml#/PositionInfo'
+
+# 打卡响应
+ClockResponse:
+    allOf:
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  type: boolean
+
+# 上传响应
+UploadResponse:
+    allOf:
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  type: string
+                  description: 文件访问URL
+
+# 通知响应
+NoticesResponse:
+    allOf:
+        - $ref: '#/Response'
+        - type: object
+          properties:
+              data:
+                  allOf:
+                      - $ref: './common.yml#/PaginatedResult'
+                      - type: object
+                        properties:
+                            list:
+                                type: array
+                                items:
+                                    $ref: './common.yml#/NoticeInfo'

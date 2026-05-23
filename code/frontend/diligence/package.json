@@ -37,7 +37,6 @@
         "@tsconfig/node24": "^24.0.4",
         "@types/amap-js-api": "^1.4.16",
         "@types/bcrypt": "^6.0.0",
-        "@types/deasync": "^0.1.5",
         "@types/jsdom": "^28.0.1",
         "@types/jsonwebtoken": "^9.0.10",
         "@types/node": "^24.12.0",
