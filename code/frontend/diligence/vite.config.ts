@@ -9,11 +9,10 @@
 import "reflect-metadata";
 import { ElementPlusResolver } from "unplugin-vue-components/resolvers";
 import Components from "unplugin-vue-components/vite";
-import { defineConfig, type UserConfig } from "vite";
+import { defineConfig, PluginOption, type UserConfig } from "vite";
 import vueDevTools from "vite-plugin-vue-devtools";
 import AutoImport from "unplugin-auto-import/vite";
 import { fileURLToPath, URL } from "node:url";
-import { IncomingMessage } from "node:http";
 import customMockPlugin from "./mock";
 import vue from "@vitejs/plugin-vue";
 
@@ -32,24 +31,6 @@ export default defineConfig(({ command }): UserConfig => {
                 }
             }
         },
-        plugins: [
-            vue({
-                script: {
-                    babelParserPlugins: ["decoratorAutoAccessors"]
-                }
-            }),
-            vueDevTools(),
-            AutoImport({
-                resolvers: [ElementPlusResolver()]
-            }),
-            Components({
-                resolvers: [ElementPlusResolver()]
-            }),
-            customMockPlugin({
-                mockEntry: './src/mock/api.ts',
-                apiPrefix: '/api/v1'
-            })
-        ],
         resolve: {
             alias: {
                 "@": fileURLToPath(new URL("./src", import.meta.url))
@@ -59,10 +40,30 @@ export default defineConfig(({ command }): UserConfig => {
         base: "/" // 基础路径，生产环境若需子路径可在此调整
     };
 
+    const plugins: PluginOption[] = [
+        vue({
+            script: {
+                babelParserPlugins: ["decoratorAutoAccessors"]
+            }
+        }),
+        vueDevTools(),
+        AutoImport({
+            resolvers: [ElementPlusResolver()]
+        }),
+        Components({
+            resolvers: [ElementPlusResolver()]
+        }),
+        customMockPlugin({
+            mockEntry: "./src/mock/api.ts",
+            apiPrefix: "/api/v1"
+        })
+    ];
+
     // 开发环境专属配置
     if (command === "serve")
         return {
             ...commonConfig,
+            plugins,
             server: {
                 host: "0.0.0.0",
                 port: 7265,
@@ -73,6 +74,7 @@ export default defineConfig(({ command }): UserConfig => {
     else
         return {
             ...commonConfig,
+            plugins,
             build: {
                 outDir: "../../backend/diligence/src/main/resources/static", // Spring Boot 静态资源目录
                 emptyOutDir: true,
